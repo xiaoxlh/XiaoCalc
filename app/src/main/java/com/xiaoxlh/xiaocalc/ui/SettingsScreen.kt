@@ -81,7 +81,7 @@ fun SettingsScreen(
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
             },
-            center = { ClockText(time) },
+            center = { ClockText(time, scroll = scroll) },
             onViewportChanged = { viewport = it },
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
