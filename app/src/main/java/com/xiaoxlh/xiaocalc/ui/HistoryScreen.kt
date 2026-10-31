@@ -39,6 +39,7 @@ import com.xiaoxlh.xiaocalc.ui.components.HintText
 import com.xiaoxlh.xiaocalc.ui.components.PageTitle
 import com.xiaoxlh.xiaocalc.ui.components.RotaryScrollHandler
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
+import com.xiaoxlh.xiaocalc.ui.components.WatchScrollPage
 import com.xiaoxlh.xiaocalc.ui.components.WatchIconButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchIcons
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollIndicator
@@ -63,48 +64,38 @@ fun HistoryScreen(
 
     Box(modifier.fillMaxSize()) {
         RotaryScrollHandler(AppPage.HISTORY, scroll)
-        Column(
+        WatchScrollPage(
+            layout = layout,
+            scroll = scroll,
             modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.height(scaled(layout.header.top)))
-            WatchHeader(
-                zone = layout.header,
-                leading = {
+            leading = {
+                WatchIconButton(
+                    onClick = {
+                        haptics(false)
+                        onNavigate(AppPage.CALCULATOR)
+                    },
+                    icon = WatchIcons.Back,
+                    contentDescription = "返回",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            },
+            center = { ClockText(time) },
+            trailing = {
+                if (entries.isNotEmpty()) {
                     WatchIconButton(
                         onClick = {
-                            haptics(false)
-                            onNavigate(AppPage.CALCULATOR)
+                            haptics(true)
+                            controller.clearHistory()
                         },
-                        icon = WatchIcons.Back,
-                        contentDescription = "返回",
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        icon = WatchIcons.Delete,
+                        contentDescription = "清空历史",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                },
-                center = { ClockText(time, scroll = scroll) },
-                trailing = {
-                    if (entries.isNotEmpty()) {
-                        WatchIconButton(
-                            onClick = {
-                                haptics(true)
-                                controller.clearHistory()
-                            },
-                            icon = WatchIcons.Delete,
-                            contentDescription = "清空历史",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
-            )
-            Spacer(Modifier.height(scaled(layout.content.top - layout.header.bottom)))
-            Column(
-                modifier = Modifier
-                    .width(scaled(layout.content.maxWidth))
-                    .height(scaled(layout.content.height))
-                    .onSizeChanged { viewport = it }
-                    .verticalScroll(scroll),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+                }
+            },
+            onViewportChanged = { viewport = it },
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 PageTitle("历史记录")
                 Spacer(Modifier.height(scaled(10f)))
                 if (entries.isEmpty()) {

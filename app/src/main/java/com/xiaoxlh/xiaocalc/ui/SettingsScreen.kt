@@ -44,6 +44,7 @@ import com.xiaoxlh.xiaocalc.ui.components.SectionLabel
 import com.xiaoxlh.xiaocalc.ui.components.SettingRow
 import com.xiaoxlh.xiaocalc.ui.components.SliderRow
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
+import com.xiaoxlh.xiaocalc.ui.components.WatchScrollPage
 import com.xiaoxlh.xiaocalc.ui.components.WatchIconButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchIcons
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollIndicator
@@ -65,35 +66,25 @@ fun SettingsScreen(
 
     Box(modifier.fillMaxSize()) {
         RotaryScrollHandler(AppPage.SETTINGS, scroll)
-        Column(
+        WatchScrollPage(
+            layout = layout,
+            scroll = scroll,
             modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            leading = {
+                WatchIconButton(
+                    onClick = {
+                        haptics(false)
+                        onNavigate(AppPage.CALCULATOR)
+                    },
+                    icon = WatchIcons.Back,
+                    contentDescription = "返回",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            },
+            center = { ClockText(time) },
+            onViewportChanged = { viewport = it },
         ) {
-            Spacer(Modifier.height(scaled(layout.header.top)))
-            WatchHeader(
-                zone = layout.header,
-                leading = {
-                    WatchIconButton(
-                        onClick = {
-                            haptics(false)
-                            onNavigate(AppPage.CALCULATOR)
-                        },
-                        icon = WatchIcons.Back,
-                        contentDescription = "返回",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                },
-                center = { ClockText(time, scroll = scroll) },
-            )
-            Spacer(Modifier.height(scaled(layout.content.top - layout.header.bottom)))
-            Column(
-                modifier = Modifier
-                    .width(scaled(layout.content.maxWidth))
-                    .height(scaled(layout.content.height))
-                    .onSizeChanged { viewport = it }
-                    .verticalScroll(scroll),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 PageTitle("设置")
                 Spacer(Modifier.height(scaled(12f)))
                 SectionLabel("计算规则", Modifier.fillMaxWidth())

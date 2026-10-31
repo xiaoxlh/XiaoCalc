@@ -104,7 +104,7 @@ fun DiagnosticsScreen(
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
                 },
-                center = { ClockText(time, scroll = scroll) },
+                center = { ClockText(time) },
             )
             Spacer(Modifier.height(scaled(layout.content.top - layout.header.bottom)))
             Column(

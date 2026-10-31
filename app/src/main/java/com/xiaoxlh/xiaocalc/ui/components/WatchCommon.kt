@@ -1,6 +1,15 @@
 package com.xiaoxlh.xiaocalc.ui.components
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -87,6 +96,61 @@ fun WatchHeader(
                 horizontalArrangement = Arrangement.spacedBy(scaled(4f)),
                 content = trailing,
             )
+        }
+    }
+}
+
+/**
+ * 悬浮头部 + 从头滚过的内容。
+ *
+ * 头部不占布局高度：内容区从 `header.top` 起就可见，滚动时从时钟下方穿过，
+ * 同一屏因此多显示约 40du。头部背后压一层"上实下透明"的渐变，
+ * 让时钟与返回键在文字滚过时仍然清楚，同时下方的栅格是透的。
+ */
+@Composable
+fun WatchScrollPage(
+    layout: WatchLayout,
+    scroll: ScrollState,
+    modifier: Modifier = Modifier,
+    leading: @Composable RowScope.() -> Unit = {},
+    center: @Composable BoxScope.() -> Unit = {},
+    trailing: @Composable RowScope.() -> Unit = {},
+    onViewportChanged: (IntSize) -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val overlap = layout.content.top - layout.header.top
+    Box(modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = scaled(layout.header.top))
+                .width(scaled(layout.content.maxWidth))
+                .height(scaled(layout.content.height + overlap))
+                .onSizeChanged(onViewportChanged)
+                .verticalScroll(scroll)
+                .padding(top = scaled(overlap)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            content = content,
+        )
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(scaled(layout.header.bottom + 6f))
+                .background(
+                    Brush.verticalGradient(
+                        0f to MaterialTheme.colorScheme.background,
+                        0.58f to MaterialTheme.colorScheme.background,
+                        1f to Color.Transparent,
+                    ),
+                ),
+        )
+        Column(
+            Modifier.align(Alignment.TopCenter).fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(scaled(layout.header.top)))
+            WatchHeader(zone = layout.header, leading = leading, center = center, trailing = trailing)
         }
     }
 }
