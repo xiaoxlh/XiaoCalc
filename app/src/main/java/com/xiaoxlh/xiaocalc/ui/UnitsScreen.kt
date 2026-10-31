@@ -136,7 +136,7 @@ fun UnitsScreen(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
-                center = { ClockText(time, zone = layout.header) },
+                center = { ClockText(time, zone = layout.header, pill = false) },
             )
             Spacer(Modifier.height(scaled(layout.display.top - layout.header.bottom)))
             CalcDisplay(

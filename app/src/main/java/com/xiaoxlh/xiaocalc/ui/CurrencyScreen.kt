@@ -145,7 +145,7 @@ fun CurrencyScreen(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
-                center = { ClockText(time, zone = layout.header) },
+                center = { ClockText(time, zone = layout.header, pill = false) },
             )
             val converted = state.convertedText(settings)
             val errorText = state.inputError(settings)

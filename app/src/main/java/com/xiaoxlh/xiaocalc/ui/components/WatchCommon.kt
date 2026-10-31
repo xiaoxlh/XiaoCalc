@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
@@ -98,15 +99,21 @@ fun WatchHeader(
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.width(scaled(zone.maxWidth)).fillMaxHeight()) {
+            // 圆屏上时钟被抬到了 CLOCK_CENTER_Y，两侧图标跟着对齐，否则会显得一高一低
+            val iconShift = if (LocalWatchMetrics.current.round) {
+                scaled(CLOCK_CENTER_Y - (zone.top + zone.height / 2f))
+            } else {
+                0.dp
+            }
             Row(
-                modifier = Modifier.align(Alignment.CenterStart).fillMaxHeight(),
+                modifier = Modifier.align(Alignment.CenterStart).fillMaxHeight().offset(y = iconShift),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(scaled(4f)),
                 content = leading,
             )
             Box(Modifier.align(Alignment.Center), content = center)
             Row(
-                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().offset(y = iconShift),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(scaled(4f)),
                 content = trailing,
@@ -265,7 +272,7 @@ fun ClockText(
             fontSize = scaledSp(20f),
             fontWeight = FontWeight.Medium,
         )
-        val band = MaterialTheme.colorScheme.surfaceContainerLow
+        val band = MaterialTheme.colorScheme.surfaceContainer
         val border = MaterialTheme.colorScheme.outline
         val heightDu = zone.height
         val widthDu = zone.maxWidth
@@ -283,7 +290,7 @@ fun ClockText(
             val startDeg = -90f - totalDeg / 2f
             // 弧带底：比文字略宽，两端圆头
             // 先画一圈描边，再用底色盖住内侧，得到有边框的胶囊
-            drawArc(
+            if (pill) drawArc(
                 color = border,
                 startAngle = startDeg - 4f,
                 sweepAngle = totalDeg + 8f,
@@ -292,7 +299,7 @@ fun ClockText(
                 size = Size(radius * 2f, radius * 2f),
                 style = Stroke(width = (CLOCK_BAND_DU + 2f * CLOCK_BORDER_DU) * pxPerDu, cap = StrokeCap.Round),
             )
-            drawArc(
+            if (pill) drawArc(
                 color = band,
                 startAngle = startDeg - 4f,
                 sweepAngle = totalDeg + 8f,
@@ -322,7 +329,7 @@ fun ClockText(
     val pillModifier = if (pill) {
         Modifier
             .clip(RoundedCornerShape(percent = 50))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(percent = 50))
             .padding(horizontal = scaled(16f), vertical = scaled(1f))
     } else {
@@ -348,7 +355,7 @@ private const val CLOCK_CENTER_Y = 24f
 private const val CLOCK_BAND_DU = 22f
 
 /** 描边粗细 */
-private const val CLOCK_BORDER_DU = 1.5f
+private const val CLOCK_BORDER_DU = 1f
 /** 滚动多远之后时钟完全让位 */
 private val CLOCK_HIDE_DISTANCE = 24.dp
 
