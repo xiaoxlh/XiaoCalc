@@ -214,6 +214,7 @@ fun UnitsScreen(
                     },
                     onDismiss = { pickerOpen = false },
                     scrollState = pickerScroll,
+                    blurEnabled = settings.blurEnabled,
                 )
             } else {
                 UnitPicker(
@@ -231,6 +232,7 @@ fun UnitsScreen(
                     },
                     onDismiss = { pickerOpen = false },
                     scrollState = pickerScroll,
+                    blurEnabled = settings.blurEnabled,
                     categoryAction = {
                         CategoryDrilldownChip(
                             label = converter.category.label,
@@ -289,6 +291,7 @@ internal fun UnitPicker(
     onDismiss: () -> Unit,
     scrollState: ScrollState,
     categoryAction: @Composable () -> Unit,
+    blurEnabled: Boolean = false,
 ) = PickerOverlay(
     title = title,
     options = options,
@@ -299,4 +302,5 @@ internal fun UnitPicker(
     onDismiss = onDismiss,
     scrollState = scrollState,
     titleAction = categoryAction,
+    blurEnabled = blurEnabled,
 )

@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +58,7 @@ import com.xiaoxlh.xiaocalc.ui.components.RotaryHandler
 import com.xiaoxlh.xiaocalc.ui.components.RotaryTarget
 import com.xiaoxlh.xiaocalc.ui.components.SelectChip
 import com.xiaoxlh.xiaocalc.ui.components.overlayBlur
+import com.xiaoxlh.xiaocalc.ui.components.overlayScrim
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
 import com.xiaoxlh.xiaocalc.ui.components.WatchIconButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchIcons
@@ -222,6 +224,7 @@ fun CurrencyScreen(
                 },
                 onDismiss = { pickerOpen = false },
                 scrollState = pickerScroll,
+                blurEnabled = settings.blurEnabled,
             )
         }
         AnimatedVisibility(
@@ -231,6 +234,7 @@ fun CurrencyScreen(
         ) {
             ConsentPanel(
                 onDecline = { consentOpen = false },
+                blurEnabled = settings.blurEnabled,
                 onAccept = {
                     consentOpen = false
                     onAuthorize()
@@ -249,9 +253,15 @@ private fun hintText(state: CurrencyState): String = when (state.status) {
 }
 
 @Composable
-internal fun ConsentPanel(onDecline: () -> Unit, onAccept: () -> Unit) {
+internal fun ConsentPanel(
+    onDecline: () -> Unit,
+    onAccept: () -> Unit,
+    blurEnabled: Boolean = false,
+) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(overlayScrim(blurEnabled)),
         contentAlignment = Alignment.Center,
     ) {
         Surface(

@@ -45,6 +45,7 @@ fun <T> PickerOverlay(
     modifier: Modifier = Modifier,
 
     titleAction: (@Composable () -> Unit)? = null,
+    blurEnabled: Boolean = false,
 ) {
     Box(
         modifier = modifier.fillMaxSize(),
@@ -53,7 +54,7 @@ fun <T> PickerOverlay(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.scrim)
+                .background(overlayScrim(blurEnabled))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,

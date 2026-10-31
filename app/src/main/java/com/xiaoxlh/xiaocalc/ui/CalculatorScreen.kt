@@ -52,6 +52,7 @@ import com.xiaoxlh.xiaocalc.ui.components.CalcDisplay
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
 import com.xiaoxlh.xiaocalc.ui.components.Keypad
 import com.xiaoxlh.xiaocalc.ui.components.overlayBlur
+import com.xiaoxlh.xiaocalc.ui.components.overlayScrim
 import com.xiaoxlh.xiaocalc.ui.components.RotaryHandler
 import com.xiaoxlh.xiaocalc.ui.components.RotaryTarget
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
@@ -197,7 +198,7 @@ fun CalculatorScreen(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.scrim)
+                    .background(overlayScrim(controller.settings.blurEnabled))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
