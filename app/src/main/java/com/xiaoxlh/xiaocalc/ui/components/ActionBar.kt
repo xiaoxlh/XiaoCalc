@@ -59,6 +59,9 @@ fun ActionBar(
     val items = WatchLayout.ACTION_ITEMS
     val gap = scaled(WatchLayout.KEY_GAP)
     val itemWidth = (zone.maxWidth - (items - 1) * WatchLayout.KEY_GAP) / items
+    // 按使用频率分配宽度：清空与退格最常用，给它们更大的命中区
+    val wideWidth = itemWidth * 1.15f
+    val narrowWidth = itemWidth * 0.85f
     val toolsHaptics = rememberKeyHaptics(hapticsEnabled)
 
     Box(
@@ -70,7 +73,7 @@ fun ActionBar(
         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
             CalcKeyButton(
                 key = CalcKey.Clear,
-                widthDu = itemWidth,
+                widthDu = wideWidth,
                 heightDu = zone.height,
                 hapticsEnabled = hapticsEnabled,
                 onKey = onKey,
@@ -81,7 +84,7 @@ fun ActionBar(
             )
             CalcKeyButton(
                 key = CalcKey.Backspace,
-                widthDu = itemWidth,
+                widthDu = wideWidth,
                 heightDu = zone.height,
                 hapticsEnabled = hapticsEnabled,
                 onKey = onKey,
@@ -91,7 +94,7 @@ fun ActionBar(
                 PageChip(
                     label = "123",
                     selected = page == KeypadPage.MAIN,
-                    widthDu = itemWidth,
+                    widthDu = narrowWidth,
                     heightDu = zone.height,
                     hapticsEnabled = hapticsEnabled,
                     onClick = { onSelectPage(KeypadPage.MAIN) },
@@ -99,7 +102,7 @@ fun ActionBar(
                 PageChip(
                     label = "fx",
                     selected = page == KeypadPage.FUNCTIONS,
-                    widthDu = itemWidth,
+                    widthDu = narrowWidth,
                     heightDu = zone.height,
                     hapticsEnabled = hapticsEnabled,
                     onClick = { onSelectPage(KeypadPage.FUNCTIONS) },
@@ -107,14 +110,14 @@ fun ActionBar(
             } else {
                 PageToggleChip(
                     page = page,
-                    widthDu = itemWidth,
+                    widthDu = narrowWidth,
                     heightDu = zone.height,
                     hapticsEnabled = hapticsEnabled,
                     onSelectPage = onSelectPage,
                 )
                 CalcKeyButton(
                     key = CalcKey.PageMain,
-                    widthDu = itemWidth,
+                    widthDu = narrowWidth,
                     heightDu = zone.height,
                     hapticsEnabled = hapticsEnabled,
                     onKey = {

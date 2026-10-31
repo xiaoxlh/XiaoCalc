@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -232,21 +233,34 @@ fun ClockText(
     time: String,
     modifier: Modifier = Modifier,
     scroll: ScrollState? = null,
+    pill: Boolean = true,
 ) {
     val scrollValue = scroll?.value ?: 0
-    Text(
-        text = time,
+    val pillModifier = if (pill) {
+        Modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(horizontal = scaled(16f), vertical = scaled(1f))
+    } else {
+        Modifier
+    }
+    Box(
         modifier = modifier.graphicsLayer {
             val hidden = (scrollValue / CLOCK_HIDE_DISTANCE.toPx()).coerceIn(0f, 1f)
             alpha = 1f - hidden
             translationY = -hidden * CLOCK_LIFT.toPx()
         },
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontSize = scaledSp(24f),
-        fontWeight = FontWeight.Medium,
-        style = NumTextStyle,
-        maxLines = 1,
-    )
+    ) {
+        Text(
+            text = time,
+            modifier = pillModifier,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = scaledSp(24f),
+            fontWeight = FontWeight.Medium,
+            style = NumTextStyle,
+            maxLines = 1,
+        )
+    }
 }
 
 /** 滚动多远之后时钟完全让位 */

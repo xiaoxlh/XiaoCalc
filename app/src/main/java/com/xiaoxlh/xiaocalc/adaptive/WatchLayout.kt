@@ -64,6 +64,9 @@ data class WatchLayout(
         const val ACTION_ITEMS = 4
         const val HEADER_ICON_TOUCH = 36f
         const val BAND_SAFETY = 0.96f
+
+        /** 键盘行比其它分区更贴近弦长：按键越大越好按，0.98 仍留 1% 余量 */
+        private const val KEY_BAND_SAFETY = 0.98f
         const val DISPLAY_CHIP_WIDTH = 74f
         const val DISPLAY_CHIP_INSET = 8f
         const val DISPLAY_CHIP_GAP = 7f
@@ -201,7 +204,7 @@ data class WatchLayout(
         }
         private fun roundKeyRows(top: Float, height: Float): List<KeyRow> =
             rowSpecs(top, height) { rowTop, rowBottom ->
-                Disc.chordInBand(rowTop, rowBottom) * BAND_SAFETY
+                Disc.chordInBand(rowTop, rowBottom) * KEY_BAND_SAFETY
             }
         private const val S_MAX_KEY_ASPECT = 1.7f
         private fun squareKeyRows(top: Float, height: Float, available: Float): List<KeyRow> {
