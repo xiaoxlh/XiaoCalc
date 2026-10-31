@@ -1,5 +1,6 @@
 package com.xiaoxlh.xiaocalc.ui.components
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -30,12 +31,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.xiaoxlh.xiaocalc.adaptive.Zone
 import com.xiaoxlh.xiaocalc.adaptive.WatchLayout
 import com.xiaoxlh.xiaocalc.adaptive.scaled
@@ -161,10 +164,19 @@ fun WatchGlyphButton(
 }
 
 @Composable
-fun ClockText(time: String, modifier: Modifier = Modifier) {
+fun ClockText(
+    time: String,
+    modifier: Modifier = Modifier,
+    scroll: ScrollState? = null,
+) {
+    val scrollValue = scroll?.value ?: 0
     Text(
         text = time,
-        modifier = modifier,
+        modifier = modifier.graphicsLayer {
+            val hidden = (scrollValue / CLOCK_HIDE_DISTANCE.toPx()).coerceIn(0f, 1f)
+            alpha = 1f - hidden
+            translationY = -hidden * CLOCK_LIFT.toPx()
+        },
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = scaledSp(24f),
         fontWeight = FontWeight.Medium,
@@ -172,6 +184,12 @@ fun ClockText(time: String, modifier: Modifier = Modifier) {
         maxLines = 1,
     )
 }
+
+/** 滚动多远之后时钟完全让位 */
+private val CLOCK_HIDE_DISTANCE = 24.dp
+
+/** 让位时上移的距离 */
+private val CLOCK_LIFT = 10.dp
 
 @Composable
 fun PageTitle(text: String, modifier: Modifier = Modifier) {

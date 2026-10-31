@@ -83,7 +83,7 @@ fun SettingsScreen(
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
                 },
-                center = { ClockText(time) },
+                center = { ClockText(time, scroll = scroll) },
             )
             Spacer(Modifier.height(scaled(layout.content.top - layout.header.bottom)))
             Column(

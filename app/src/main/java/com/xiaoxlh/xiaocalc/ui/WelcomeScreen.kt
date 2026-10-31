@@ -97,7 +97,7 @@ fun WelcomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(scaled(layout.header.top)))
-            WatchHeader(zone = layout.header, center = { ClockText(time) })
+            WatchHeader(zone = layout.header, center = { ClockText(time, scroll = policyScroll) })
             Spacer(Modifier.height(scaled(layout.content.top - layout.header.bottom)))
             AnimatedContent(
                 targetState = step,
