@@ -102,9 +102,10 @@ fun DiagnosticsScreen(
                         icon = WatchIcons.Back,
                         contentDescription = "返回",
                         tint = MaterialTheme.colorScheme.onSurface,
+                        pill = true,
                     )
                 },
-                center = { ClockText(time, scroll = scroll, zone = layout.header) },
+                center = { ClockText(time, scroll = scroll, zone = layout.header, shiftDu = 22f) },
             )
             Spacer(Modifier.height(scaled(layout.content.top - layout.header.bottom)))
             Column(

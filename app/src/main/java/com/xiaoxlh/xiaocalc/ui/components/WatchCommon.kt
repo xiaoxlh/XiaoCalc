@@ -157,6 +157,19 @@ fun WatchScrollPage(
         Box(
             Modifier
                 .align(Alignment.TopCenter)
+                .padding(top = scaled(layout.content.top + layout.content.height - 26f))
+                .fillMaxWidth()
+                .height(scaled(26f))
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        1f to MaterialTheme.colorScheme.background,
+                    ),
+                ),
+        )
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .height(scaled(layout.header.bottom + 6f))
                 .background(
@@ -188,13 +201,19 @@ fun WatchIconButton(
     tint: Color = MaterialTheme.colorScheme.onSurface,
     container: Color = Color.Transparent,
     enabled: Boolean = true,
+    pill: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val shape = if (pill) RoundedCornerShape(percent = 50) else CircleShape
+    val pillFill = if (pill) MaterialTheme.colorScheme.surfaceContainer else container
     Box(
         modifier = modifier
             .size(touchSize)
-            .clip(CircleShape)
-            .background(container)
+            .clip(shape)
+            .background(pillFill)
+            .then(
+                if (pill) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, shape) else Modifier,
+            )
             .clickable(
                 interactionSource = interaction,
                 indication = androidx.compose.material3.ripple(),
@@ -256,6 +275,7 @@ fun ClockText(
     scroll: ScrollState? = null,
     pill: Boolean = true,
     zone: Zone? = null,
+    shiftDu: Float = 0f,
 ) {
     val metrics = LocalWatchMetrics.current
     val scrollValue = scroll?.value ?: 0
@@ -282,7 +302,7 @@ fun ClockText(
             val radius = (Disc.CENTER - CLOCK_CENTER_Y) * pxPerDu
             if (radius <= 0f) return@Canvas
             // Canvas 只有顶栏那么大，弧心在它下方（即表盘圆心）
-            val arcCx = size.width / 2f
+            val arcCx = size.width / 2f + shiftDu * pxPerDu
             val arcCy = (Disc.CENTER - zone.top) * pxPerDu
             val chars = time.map { measurer.measure(it.toString(), style) }
             val total = chars.sumOf { it.size.width }

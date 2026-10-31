@@ -79,9 +79,10 @@ fun SettingsScreen(
                     icon = WatchIcons.Back,
                     contentDescription = "返回",
                     tint = MaterialTheme.colorScheme.onSurface,
+                    pill = true,
                 )
             },
-            center = { ClockText(time, scroll = scroll, zone = layout.header) },
+            center = { ClockText(time, scroll = scroll, zone = layout.header, shiftDu = 22f) },
             onViewportChanged = { viewport = it },
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
