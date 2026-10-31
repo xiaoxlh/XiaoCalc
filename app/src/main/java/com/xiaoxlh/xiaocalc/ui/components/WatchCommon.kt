@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -264,29 +265,41 @@ fun ClockText(
             fontSize = scaledSp(20f),
             fontWeight = FontWeight.Medium,
         )
-        val band = MaterialTheme.colorScheme.surfaceContainerHigh
+        val band = MaterialTheme.colorScheme.surfaceContainerHighest
+        val border = MaterialTheme.colorScheme.outline
         val heightDu = zone.height
         val widthDu = zone.maxWidth
         Canvas(modifier.width(scaled(widthDu)).height(scaled(heightDu)).then(fade)) {
             val pxPerDu = size.width / widthDu
-            val radius = (Disc.CENTER - zone.top - heightDu / 2f) * pxPerDu
+            // 胶囊尽量贴近屏幕边缘：圆心距表盘中心 CLOCK_ARC_RADIUS du
+            val radius = (Disc.CENTER - CLOCK_CENTER_Y) * pxPerDu
             if (radius <= 0f) return@Canvas
-            // Canvas 只有顶栏那么大，弧心在它下方 radius 处（即表盘圆心）
+            // Canvas 只有顶栏那么大，弧心在它下方（即表盘圆心）
             val arcCx = size.width / 2f
-            val arcCy = size.height / 2f + radius
+            val arcCy = (Disc.CENTER - zone.top) * pxPerDu
             val chars = time.map { measurer.measure(it.toString(), style) }
             val total = chars.sumOf { it.size.width }
             val totalDeg = Math.toDegrees((total / radius).toDouble()).toFloat()
             val startDeg = -90f - totalDeg / 2f
             // 弧带底：比文字略宽，两端圆头
+            // 先画一圈描边，再用底色盖住内侧，得到有边框的胶囊
             drawArc(
-                color = band,
-                startAngle = startDeg - 3.5f,
-                sweepAngle = totalDeg + 7f,
+                color = border,
+                startAngle = startDeg - 4f,
+                sweepAngle = totalDeg + 8f,
                 useCenter = false,
                 topLeft = Offset(arcCx - radius, arcCy - radius),
                 size = Size(radius * 2f, radius * 2f),
-                style = Stroke(width = 22f * pxPerDu, cap = StrokeCap.Round),
+                style = Stroke(width = (CLOCK_BAND_DU + 2f * CLOCK_BORDER_DU) * pxPerDu, cap = StrokeCap.Round),
+            )
+            drawArc(
+                color = band,
+                startAngle = startDeg - 4f,
+                sweepAngle = totalDeg + 8f,
+                useCenter = false,
+                topLeft = Offset(arcCx - radius, arcCy - radius),
+                size = Size(radius * 2f, radius * 2f),
+                style = Stroke(width = CLOCK_BAND_DU * pxPerDu, cap = StrokeCap.Round),
             )
             var travelled = 0f
             chars.forEach { layout ->
@@ -309,7 +322,8 @@ fun ClockText(
     val pillModifier = if (pill) {
         Modifier
             .clip(RoundedCornerShape(percent = 50))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(percent = 50))
             .padding(horizontal = scaled(16f), vertical = scaled(1f))
     } else {
         Modifier
@@ -327,6 +341,14 @@ fun ClockText(
     }
 }
 
+/** 胶囊中心距屏幕顶端的设计单位：越小越贴边 */
+private const val CLOCK_CENTER_Y = 29f
+
+/** 胶囊条带粗细 */
+private const val CLOCK_BAND_DU = 22f
+
+/** 描边粗细 */
+private const val CLOCK_BORDER_DU = 1.5f
 /** 滚动多远之后时钟完全让位 */
 private val CLOCK_HIDE_DISTANCE = 24.dp
 
