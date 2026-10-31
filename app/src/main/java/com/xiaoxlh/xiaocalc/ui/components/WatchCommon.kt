@@ -265,7 +265,7 @@ fun ClockText(
             fontSize = scaledSp(20f),
             fontWeight = FontWeight.Medium,
         )
-        val band = MaterialTheme.colorScheme.surfaceContainerHighest
+        val band = MaterialTheme.colorScheme.surfaceContainerLow
         val border = MaterialTheme.colorScheme.outline
         val heightDu = zone.height
         val widthDu = zone.maxWidth
@@ -322,7 +322,7 @@ fun ClockText(
     val pillModifier = if (pill) {
         Modifier
             .clip(RoundedCornerShape(percent = 50))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(percent = 50))
             .padding(horizontal = scaled(16f), vertical = scaled(1f))
     } else {
@@ -342,7 +342,7 @@ fun ClockText(
 }
 
 /** 胶囊中心距屏幕顶端的设计单位：越小越贴边 */
-private const val CLOCK_CENTER_Y = 29f
+private const val CLOCK_CENTER_Y = 24f
 
 /** 胶囊条带粗细 */
 private const val CLOCK_BAND_DU = 22f
