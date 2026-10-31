@@ -11,4 +11,16 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+
+    <!--
+      冷启动闪屏：黑底 + 自适应图标（品牌红圆盘 + 白色图形）。
+      图标直接用 @mipmap/ic_launcher，圆盘来自它的 background 层，
+      所以这里不需要再设 windowSplashScreenIconBackgroundColor。
+    -->
+    <style name="Theme.XiaoCalc.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="windowSplashScreenAnimationDuration">300</item>
+        <item name="postSplashScreenTheme">@style/Theme.XiaoCalc</item>
+    </style>
 </resources>

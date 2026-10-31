@@ -192,7 +192,7 @@ private fun IntroStep(onNext: () -> Unit, pageLabel: String) {
             verticalArrangement = Arrangement.Center,
         ) {
             Image(
-                painter = painterResource(R.drawable.xiaocalc_logo),
+                painter = painterResource(R.drawable.ic_xiaocalc_logo),
                 contentDescription = null,
                 modifier = Modifier
                     .size(scaled(84f))
