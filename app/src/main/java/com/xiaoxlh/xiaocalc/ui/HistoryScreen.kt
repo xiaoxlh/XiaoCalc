@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -69,6 +70,7 @@ fun HistoryScreen(
             scroll = scroll,
             modifier = Modifier.fillMaxSize(),
             leading = {
+              Box(Modifier.offset(x = scaled(-16f), y = scaled(20f))) {
                 WatchIconButton(
                     onClick = {
                         haptics(false)
@@ -79,8 +81,9 @@ fun HistoryScreen(
                     tint = MaterialTheme.colorScheme.onSurface,
                     pill = true,
                 )
+              }
             },
-            center = { ClockText(time, scroll = scroll, zone = layout.header, shiftDu = 22f) },
+            center = { ClockText(time, scroll = scroll, zone = layout.header) },
             trailing = {
                 if (entries.isNotEmpty()) {
                     WatchIconButton(

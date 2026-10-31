@@ -152,8 +152,11 @@ fun WatchScrollPage(
                 .verticalScroll(scroll)
                 .padding(top = scaled(overlap)),
             horizontalAlignment = Alignment.CenterHorizontally,
-            content = content,
-        )
+        ) {
+            content()
+            // 末尾留白：没有它最后一项会被视口底边切成半截
+            Spacer(Modifier.height(scaled(30f)))
+        }
         Box(
             Modifier
                 .align(Alignment.TopCenter)
@@ -302,7 +305,7 @@ fun ClockText(
             val radius = (Disc.CENTER - CLOCK_CENTER_Y) * pxPerDu
             if (radius <= 0f) return@Canvas
             // Canvas 只有顶栏那么大，弧心在它下方（即表盘圆心）
-            val arcCx = size.width / 2f + shiftDu * pxPerDu
+            val arcCx = size.width / 2f
             val arcCy = (Disc.CENTER - zone.top) * pxPerDu
             val chars = time.map { measurer.measure(it.toString(), style) }
             val total = chars.sumOf { it.size.width }
