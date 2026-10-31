@@ -144,7 +144,7 @@ fun EquationScreen(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
-                center = { ClockText(time) },
+                center = { ClockText(time, zone = zones.header) },
             )
             Spacer(Modifier.height(scaled(zones.form.top - zones.header.bottom)))
             InputFields(

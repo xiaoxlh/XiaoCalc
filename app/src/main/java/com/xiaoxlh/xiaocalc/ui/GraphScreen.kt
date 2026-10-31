@@ -211,7 +211,7 @@ fun GraphScreen(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
-                    center = { ClockText(time) },
+                    center = { ClockText(time, zone = layout.header) },
                 )
                 Spacer(Modifier.height(scaled(POINT_TOP_DU - layout.header.bottom)))
                 PointLine(

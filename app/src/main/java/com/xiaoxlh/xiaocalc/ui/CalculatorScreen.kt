@@ -114,7 +114,7 @@ fun CalculatorScreen(
             Spacer(Modifier.height(scaled(layout.header.top)))
             WatchHeader(
                 zone = layout.header,
-                center = { ClockText(time) },
+                center = { ClockText(time, zone = layout.header) },
                 trailing = {
                     WatchIconButton(
                         onClick = {

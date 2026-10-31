@@ -51,6 +51,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.xiaoxlh.xiaocalc.adaptive.Zone
 import com.xiaoxlh.xiaocalc.adaptive.WatchLayout
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import com.xiaoxlh.xiaocalc.adaptive.Disc
+import com.xiaoxlh.xiaocalc.adaptive.LocalWatchMetrics
+import kotlin.math.cos
+import kotlin.math.sin
 import com.xiaoxlh.xiaocalc.adaptive.scaled
 import com.xiaoxlh.xiaocalc.adaptive.scaledSp
 import com.xiaoxlh.xiaocalc.design.NumTextStyle
@@ -234,8 +247,65 @@ fun ClockText(
     modifier: Modifier = Modifier,
     scroll: ScrollState? = null,
     pill: Boolean = true,
+    zone: Zone? = null,
 ) {
+    val metrics = LocalWatchMetrics.current
     val scrollValue = scroll?.value ?: 0
+    val fade = Modifier.graphicsLayer {
+        val hidden = (scrollValue / CLOCK_HIDE_DISTANCE.toPx()).coerceIn(0f, 1f)
+        alpha = 1f - hidden
+        translationY = -hidden * CLOCK_LIFT.toPx()
+    }
+    if (metrics.round && zone != null) {
+        // 圆屏：文字沿表盘弧线排布，胶囊底也画成同一条弧带
+        val measurer = rememberTextMeasurer()
+        val style = TextStyle(
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = scaledSp(20f),
+            fontWeight = FontWeight.Medium,
+        )
+        val band = MaterialTheme.colorScheme.surfaceContainerHigh
+        val heightDu = zone.height
+        val widthDu = zone.maxWidth
+        Canvas(modifier.width(scaled(widthDu)).height(scaled(heightDu)).then(fade)) {
+            val pxPerDu = size.width / widthDu
+            val radius = (Disc.CENTER - zone.top - heightDu / 2f) * pxPerDu
+            if (radius <= 0f) return@Canvas
+            // Canvas 只有顶栏那么大，弧心在它下方 radius 处（即表盘圆心）
+            val arcCx = size.width / 2f
+            val arcCy = size.height / 2f + radius
+            val chars = time.map { measurer.measure(it.toString(), style) }
+            val total = chars.sumOf { it.size.width }
+            val totalDeg = Math.toDegrees((total / radius).toDouble()).toFloat()
+            val startDeg = -90f - totalDeg / 2f
+            // 弧带底：比文字略宽，两端圆头
+            drawArc(
+                color = band,
+                startAngle = startDeg - 3.5f,
+                sweepAngle = totalDeg + 7f,
+                useCenter = false,
+                topLeft = Offset(arcCx - radius, arcCy - radius),
+                size = Size(radius * 2f, radius * 2f),
+                style = Stroke(width = 22f * pxPerDu, cap = StrokeCap.Round),
+            )
+            var travelled = 0f
+            chars.forEach { layout ->
+                val center = travelled + layout.size.width / 2f
+                travelled += layout.size.width
+                val deg = startDeg + Math.toDegrees((center / radius).toDouble()).toFloat()
+                val rad = Math.toRadians(deg.toDouble())
+                val cx = arcCx + radius * cos(rad).toFloat()
+                val cy = arcCy + radius * sin(rad).toFloat()
+                rotate(degrees = deg + 90f, pivot = Offset(cx, cy)) {
+                    drawText(
+                        textLayoutResult = layout,
+                        topLeft = Offset(cx - layout.size.width / 2f, cy - layout.size.height / 2f),
+                    )
+                }
+            }
+        }
+        return
+    }
     val pillModifier = if (pill) {
         Modifier
             .clip(RoundedCornerShape(percent = 50))
@@ -244,13 +314,7 @@ fun ClockText(
     } else {
         Modifier
     }
-    Box(
-        modifier = modifier.graphicsLayer {
-            val hidden = (scrollValue / CLOCK_HIDE_DISTANCE.toPx()).coerceIn(0f, 1f)
-            alpha = 1f - hidden
-            translationY = -hidden * CLOCK_LIFT.toPx()
-        },
-    ) {
+    Box(modifier = modifier.then(fade)) {
         Text(
             text = time,
             modifier = pillModifier,

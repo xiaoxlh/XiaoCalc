@@ -79,7 +79,7 @@ fun HistoryScreen(
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
             },
-            center = { ClockText(time, scroll = scroll) },
+            center = { ClockText(time, scroll = scroll, zone = layout.header) },
             trailing = {
                 if (entries.isNotEmpty()) {
                     WatchIconButton(
