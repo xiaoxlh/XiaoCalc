@@ -384,6 +384,30 @@ class CalculatorStateTest {
         log.type("2")
         assertEquals("ln(2", log.displayExpression)
     }
+
+    @Test
+    fun `弹窗插入的幂与对数片段直接进入表达式`() {
+        val power = state()
+        power.type("8")
+        power.insertSnippet("^(2)")
+        assertEquals("8^(2)", power.expression)
+        power.onKey(CalcKey.Equals)
+        assertEquals("64", power.resultText)
+
+        val log = state()
+        log.insertSnippet("log(8,2)")
+        log.onKey(CalcKey.Equals)
+        assertEquals("3", log.resultText)
+    }
+
+    @Test
+    fun `求值后插入以运算符开头的片段会接续结果`() {
+        val s = state()
+        s.type("2+3")
+        s.onKey(CalcKey.Equals)
+        s.insertSnippet("^(2)")
+        assertEquals("5^(2)", s.expression)
+    }
 }
 
 private fun CalculatorState.clearAll() {

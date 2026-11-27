@@ -102,6 +102,18 @@ class CalculatorState(
         bump()
     }
 
+    /** 输入弹窗插入整段片段，如 "^(2)"、"log(8,2)"；以运算符开头时接续上次结果 */
+    fun insertSnippet(snippet: String) {
+        if (snippet.isEmpty()) return
+        error = null
+        val isBinary = snippet[0] in BINARY_OPERATORS
+        beginInput(continueWithResult = isBinary)
+        if (isBinary && expression.isEmpty()) return
+        if (expression.length + snippet.length > CalcEngine.MAX_LENGTH) return
+        expression += snippet
+        bump()
+    }
+
     private fun insertToken(token: String) {
         error = null
         val first = token.firstOrNull() ?: return

@@ -37,6 +37,7 @@ import com.xiaoxlh.xiaocalc.adaptive.scaled
 import com.xiaoxlh.xiaocalc.adaptive.scaledSp
 import com.xiaoxlh.xiaocalc.calc.CalcSettings
 import com.xiaoxlh.xiaocalc.calc.CalculatorState
+import com.xiaoxlh.xiaocalc.calc.themeSpec
 import com.xiaoxlh.xiaocalc.ui.components.ChoiceRow
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
 import com.xiaoxlh.xiaocalc.ui.components.PageTitle
@@ -158,11 +159,15 @@ fun SettingsScreen(
                 Spacer(Modifier.height(scaled(6f)))
                 ChoiceRow(
                     title = "主题色",
-                    description = "${settings.themeColor.label} · 点击切换",
-                    swatch = Color(settings.themeColor.accent),
+                    description = if (settings.customAccent != null) {
+                        "自定义 ${settings.themeSpec().label} · 点击调整"
+                    } else {
+                        "${settings.themeColor.label} · 点击调整"
+                    },
+                    swatch = Color(settings.themeSpec().accent),
                     onClick = {
                         haptics(false)
-                        controller.updateSettings { it.copy(themeColor = it.themeColor.next()) }
+                        onNavigate(AppPage.THEME)
                     },
                 )
                 Spacer(Modifier.height(scaled(14f)))
@@ -190,6 +195,14 @@ fun SettingsScreen(
                 AboutLine("仅货币汇率需联网，且默认关闭")
                 Spacer(Modifier.height(scaled(4f)))
                 AboutLine("© Xiaoxiao 2026")
+                Spacer(Modifier.height(scaled(16f)))
+                SectionLabel("反馈与交流", Modifier.fillMaxWidth())
+                Spacer(Modifier.height(scaled(8f)))
+                AboutLine("QQ 群：在 QQ 中搜索 1135630350 加入「体验报告」群聊")
+                Spacer(Modifier.height(scaled(4f)))
+                AboutLine("GitHub / 0o0 社区：@xiaoxlh")
+                Spacer(Modifier.height(scaled(4f)))
+                AboutLine("反馈：可登录 o0o.site 或 GitHub 提供反馈")
                 Spacer(Modifier.height(scaled(14f)))
                 DiagnosticsEntry(
                     onClick = {

@@ -6,11 +6,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.MotionScheme
-import com.xiaoxlh.xiaocalc.calc.ThemeColor
+import com.xiaoxlh.xiaocalc.calc.ThemeSpec
 
 @Composable
-internal fun WearTheme(themeColor: ThemeColor, content: @Composable () -> Unit) {
-    val scheme = remember(themeColor) { wearColorSchemeFor(themeColor) }
+internal fun WearTheme(theme: ThemeSpec, content: @Composable () -> Unit) {
+    val scheme = remember(theme) { wearColorSchemeFor(theme) }
     MaterialTheme(
         colorScheme = scheme,
         motionScheme = MotionScheme.expressive(),
@@ -18,22 +18,22 @@ internal fun WearTheme(themeColor: ThemeColor, content: @Composable () -> Unit) 
     )
 }
 
-private fun wearColorSchemeFor(theme: ThemeColor): ColorScheme = ColorScheme().copy(
+private fun wearColorSchemeFor(theme: ThemeSpec): ColorScheme = ColorScheme().copy(
     primary = Color(theme.accent),
     onPrimary = Color(theme.onAccent),
-    primaryContainer = Color(theme.accentContainer),
-    onPrimaryContainer = Color(theme.onAccentContainer),
-    primaryDim = Color(theme.accentContainer),
+    primaryContainer = Color(theme.container),
+    onPrimaryContainer = Color(theme.onContainer),
+    primaryDim = Color(theme.container),
 
     secondary = Color(theme.accent),
     onSecondary = Color(theme.onAccent),
-    secondaryContainer = Color(theme.accentContainer),
-    onSecondaryContainer = Color(theme.onAccentContainer),
-    secondaryDim = Color(theme.accentContainer),
+    secondaryContainer = Color(theme.container),
+    onSecondaryContainer = Color(theme.onContainer),
+    secondaryDim = Color(theme.container),
 
-    tertiary = Color(theme.onAccentContainer),
-    onTertiary = Color(theme.accentContainer),
-    tertiaryContainer = Color(theme.accentContainer),
+    tertiary = Color(theme.onContainer),
+    onTertiary = Color(theme.container),
+    tertiaryContainer = Color(theme.container),
     onTertiaryContainer = Color(0xFFC4E7FF),
     tertiaryDim = Color(0xFF004C69),
 

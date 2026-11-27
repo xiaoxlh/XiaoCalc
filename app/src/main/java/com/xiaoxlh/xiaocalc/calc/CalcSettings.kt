@@ -18,6 +18,9 @@ data class CalcSettings(
 
     val themeColor: ThemeColor = ThemeColor.RED,
 
+    /** 非空时压过 [themeColor]，表示用户在主题页自己调出来的强调色 */
+    val customAccent: Long? = null,
+
     val allowNetwork: Boolean = false,
 
     val decimals: Int = FULL,
@@ -33,6 +36,7 @@ data class CalcSettings(
         const val KEY_GROUP = "group_digits"
         const val KEY_HAPTICS = "haptics"
         const val KEY_THEME = "theme_color"
+        const val KEY_CUSTOM_THEME = "custom_accent"
         const val KEY_NETWORK = "allow_network"
         const val KEY_DECIMALS = "decimals"
         const val KEY_BLUR = "blur_enabled"

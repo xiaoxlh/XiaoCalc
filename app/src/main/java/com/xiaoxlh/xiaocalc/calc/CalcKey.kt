@@ -51,7 +51,7 @@ val MainKeypad: List<CalcKey> = listOf(
     CalcKey.Digit('7'), CalcKey.Digit('8'), CalcKey.Digit('9'), CalcKey.Divide,
     CalcKey.Digit('4'), CalcKey.Digit('5'), CalcKey.Digit('6'), CalcKey.Times,
     CalcKey.Digit('1'), CalcKey.Digit('2'), CalcKey.Digit('3'), CalcKey.Minus,
-    CalcKey.Digit('0'), CalcKey.Dot, CalcKey.Equals, CalcKey.Plus,
+    CalcKey.Dot, CalcKey.Digit('0'), CalcKey.Equals, CalcKey.Plus,
 )
 
 val FunctionKeypad: List<CalcKey> = listOf(
@@ -70,5 +70,5 @@ val EquationKeypad: List<CalcKey> = listOf(
     CalcKey.Digit('7'), CalcKey.Digit('8'), CalcKey.Digit('9'), CalcKey.Divide,
     CalcKey.Digit('4'), CalcKey.Digit('5'), CalcKey.Digit('6'), CalcKey.Times,
     CalcKey.Digit('1'), CalcKey.Digit('2'), CalcKey.Digit('3'), CalcKey.Minus,
-    CalcKey.Digit('0'), CalcKey.Dot, CalcKey.VariableX, CalcKey.Plus,
+    CalcKey.Dot, CalcKey.Digit('0'), CalcKey.VariableX, CalcKey.Plus,
 )

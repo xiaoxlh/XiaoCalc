@@ -10,16 +10,19 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.xiaoxlh.xiaocalc.R
 
+// 整体上移一档：Regular 的位置直接给 Medium，正文在手表上更立得住，
+// 原先 Medium 的按键与原先 Bold 的标题一起变粗，全站观感统一
 val XiaoCalcFontFamily = FontFamily(
-    Font(R.font.misans_regular, weight = FontWeight.Normal, style = FontStyle.Normal),
-    Font(R.font.misans_medium, weight = FontWeight.Medium, style = FontStyle.Normal),
-    Font(R.font.misans_bold, weight = FontWeight.Bold, style = FontStyle.Normal),
+    Font(R.font.misans_medium, weight = FontWeight.Normal, style = FontStyle.Normal),
+    Font(R.font.misans_bold, weight = FontWeight.Medium, style = FontStyle.Normal),
+    Font(R.font.misans_heavy, weight = FontWeight.Bold, style = FontStyle.Normal),
     Font(R.font.misans_heavy, weight = FontWeight.Black, style = FontStyle.Normal),
 )
 
 const val MISANS_LINE_HEIGHT_RATIO = 1.326f
 
-const val NUM_FEATURES = "\"tnum\" 1"
+/** tnum 让数字等宽不跳动；ss01 用 MiSans 的数字语境标点（数字专用逗号等） */
+const val NUM_FEATURES = "\"tnum\" 1, \"ss01\" 1"
 
 val NumTextStyle = TextStyle(fontFeatureSettings = NUM_FEATURES)
 

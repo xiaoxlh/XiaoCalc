@@ -87,6 +87,29 @@ class ExpressionTest {
     }
 
     @Test
+    fun `对数可以指定底数`() {
+        assertEquals(3.0, eval("log(8,2)"), 1e-9)
+        assertEquals(2.0, eval("log(100,10)"), 1e-9)
+        assertEquals(0.5, eval("log(3,9)"), 1e-9)
+        assertEquals(10.0, eval("log(1024, 2)"), 1e-9)
+        assertEquals(kotlin.math.log10(8.0), eval("log(8)"), 1e-9)
+    }
+
+    @Test
+    fun `对数底数非法时报错`() {
+        assertEquals(CalcError.NOT_FINITE, error("log(8,1)"))
+        assertEquals(CalcError.NOT_FINITE, error("log(8,0)"))
+        assertEquals(CalcError.NOT_FINITE, error("log(8,-2)"))
+        assertEquals(CalcError.NOT_FINITE, error("log(0,2)"))
+    }
+
+    @Test
+    fun `只有 log 接受第二个参数`() {
+        assertEquals(CalcError.UNEXPECTED_TOKEN, error("sin(1,2)"))
+        assertEquals(CalcError.UNEXPECTED_TOKEN, error("ln(2,3)"))
+    }
+
+    @Test
     fun `百分号按计算器惯例解释`() {
         assertEquals(0.5, eval("50%"), 1e-9)
         assertEquals(220.0, eval("200+10%"), 1e-9)

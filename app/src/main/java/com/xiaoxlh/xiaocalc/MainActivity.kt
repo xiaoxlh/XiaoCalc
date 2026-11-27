@@ -40,6 +40,7 @@ import com.xiaoxlh.xiaocalc.calc.GraphState
 import com.xiaoxlh.xiaocalc.calc.SharedPreferencesStores
 import com.xiaoxlh.xiaocalc.calc.Stores
 import com.xiaoxlh.xiaocalc.calc.UnitConverterState
+import com.xiaoxlh.xiaocalc.calc.themeSpec
 import com.xiaoxlh.xiaocalc.design.Motion
 import com.xiaoxlh.xiaocalc.design.XiaoCalcTheme
 import com.xiaoxlh.xiaocalc.ui.AppPage
@@ -51,6 +52,7 @@ import com.xiaoxlh.xiaocalc.ui.EquationScreen
 import com.xiaoxlh.xiaocalc.ui.GraphScreen
 import com.xiaoxlh.xiaocalc.ui.HistoryScreen
 import com.xiaoxlh.xiaocalc.ui.SettingsScreen
+import com.xiaoxlh.xiaocalc.ui.ThemeScreen
 import com.xiaoxlh.xiaocalc.ui.UnitsScreen
 import com.xiaoxlh.xiaocalc.ui.WelcomeScreen
 import com.xiaoxlh.xiaocalc.ui.components.LocalRotaryHub
@@ -142,7 +144,7 @@ private fun XiaoCalcApp(stores: Stores, welcomeCompleted: Boolean) {
     val rotaryHub = LocalRotaryHub.current
     SideEffect { rotaryHub.currentPage = page }
 
-    XiaoCalcTheme(themeColor = controller.settings.themeColor) {
+    XiaoCalcTheme(theme = controller.settings.themeSpec()) {
         WatchFrame {
             AnimatedContent(
                 targetState = page,
@@ -191,6 +193,11 @@ private fun XiaoCalcApp(stores: Stores, welcomeCompleted: Boolean) {
                         onNavigate = { page = it },
                     )
                     AppPage.SETTINGS -> SettingsScreen(
+                        controller = controller,
+                        time = time,
+                        onNavigate = { page = it },
+                    )
+                    AppPage.THEME -> ThemeScreen(
                         controller = controller,
                         time = time,
                         onNavigate = { page = it },

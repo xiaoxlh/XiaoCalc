@@ -84,4 +84,57 @@ class ThemeColorTest {
         val reloaded = CalculatorState(store, InMemoryHistoryStore())
         assertEquals(ThemeColor.PURPLE, reloaded.settings.themeColor)
     }
+
+    @Test
+    fun `自定义强调色自己推导出可读的前景与容器`() {
+        for (hue in 0 until 360 step 15) {
+            val accent = argbOf(Hsl(hue.toFloat(), 0.85f, 0.62f))
+            val spec = customThemeSpec(accent)
+            assertEquals("强调色本身不该被改写", accent, spec.accent)
+            val onAccent = contrast(spec.accent, spec.onAccent)
+            assertTrue(
+                "色相 $hue：强调色上的文字对比度只有 ${"%.2f".format(onAccent)}:1",
+                onAccent >= 3.0,
+            )
+            val onContainer = contrast(spec.container, spec.onContainer)
+            assertTrue(
+                "色相 $hue：容器上的文字对比度只有 ${"%.2f".format(onContainer)}:1",
+                onContainer >= 4.5,
+            )
+            assertTrue("色相 $hue：容器应当比强调色暗", relativeLum(spec.container) < relativeLum(spec.accent))
+        }
+    }
+
+    @Test
+    fun `HSL 往返转换不丢失色相`() {
+        for (hue in 0 until 360 step 20) {
+            val back = hslOf(argbOf(Hsl(hue.toFloat(), 0.9f, 0.6f)))
+            val diff = kotlin.math.abs(back.h - hue).let { minOf(it, 360f - it) }
+            assertTrue("色相 $hue 往返后变成 ${back.h}", diff <= 2f)
+        }
+    }
+
+    @Test
+    fun `选了自定义色就压过预设主题`() {
+        val custom = argbOf(Hsl(140f, 0.9f, 0.6f))
+        val settings = CalcSettings(themeColor = ThemeColor.BLUE, customAccent = custom)
+        assertEquals("应当用自定义色", custom, settings.themeSpec().accent)
+        assertEquals(
+            "清空自定义色后回到预设主题",
+            ThemeColor.BLUE.accent,
+            settings.copy(customAccent = null).themeSpec().accent,
+        )
+    }
+
+    @Test
+    fun `自定义色会随设置一起持久化`() {
+        val store = InMemorySettingsStore()
+        val state = CalculatorState(store, InMemoryHistoryStore())
+        val custom = argbOf(Hsl(300f, 0.8f, 0.65f))
+        state.updateSettings { it.copy(customAccent = custom) }
+        assertEquals(custom, store.load().customAccent)
+        assertEquals(custom, CalculatorState(store, InMemoryHistoryStore()).settings.themeSpec().accent)
+    }
+
+    private fun relativeLum(argb: Long): Double = luminance(argb)
 }

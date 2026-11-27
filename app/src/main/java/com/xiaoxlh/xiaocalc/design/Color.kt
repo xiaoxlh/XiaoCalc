@@ -3,24 +3,24 @@ package com.xiaoxlh.xiaocalc.design
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
-import com.xiaoxlh.xiaocalc.calc.ThemeColor
+import com.xiaoxlh.xiaocalc.calc.ThemeSpec
 
 /** Primary/secondary/tertiary all derive from the theme accent; only lightness separates them. */
-fun colorSchemeFor(theme: ThemeColor): ColorScheme = darkColorScheme(
+fun colorSchemeFor(theme: ThemeSpec): ColorScheme = darkColorScheme(
     primary = Color(theme.accent),
     onPrimary = Color(theme.onAccent),
-    primaryContainer = Color(theme.accentContainer),
-    onPrimaryContainer = Color(theme.onAccentContainer),
+    primaryContainer = Color(theme.container),
+    onPrimaryContainer = Color(theme.onContainer),
 
     secondary = Color(theme.accent),
     onSecondary = Color(theme.onAccent),
-    secondaryContainer = Color(theme.accentContainer),
-    onSecondaryContainer = Color(theme.onAccentContainer),
+    secondaryContainer = Color(theme.container),
+    onSecondaryContainer = Color(theme.onContainer),
 
-    tertiary = Color(theme.onAccentContainer),
-    onTertiary = Color(theme.accentContainer),
-    tertiaryContainer = Color(theme.accentContainer),
-    onTertiaryContainer = Color(theme.onAccentContainer),
+    tertiary = Color(theme.onContainer),
+    onTertiary = Color(theme.container),
+    tertiaryContainer = Color(theme.container),
+    onTertiaryContainer = Color(theme.onContainer),
 
     background = Color.Black,
     onBackground = Color.White,

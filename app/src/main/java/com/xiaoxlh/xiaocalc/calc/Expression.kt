@@ -12,7 +12,7 @@ class ExpressionEvaluator(
 ) {
     private enum class Kind {
         NUM, PLUS, MINUS, MUL, DIV, POW, PCT, FACT,
-        LPAREN, RPAREN, SQRT, FUNC, CONST, MOD, VAR, END,
+        LPAREN, RPAREN, SQRT, FUNC, CONST, MOD, VAR, COMMA, END,
     }
 
     private class Token(
@@ -91,6 +91,7 @@ class ExpressionEvaluator(
                         '!' -> Kind.FACT
                         '(' -> Kind.LPAREN
                         ')' -> Kind.RPAREN
+                        ',' -> Kind.COMMA
                         '√' -> Kind.SQRT
                         else -> throw CalcException(CalcError.BAD_CHARACTER, i)
                     }
@@ -271,13 +272,22 @@ class ExpressionEvaluator(
     }
 
     private fun applyFunction(token: Token): BigDecimal {
+        var base: BigDecimal? = null
         val argument = if (peek().kind == Kind.LPAREN) {
             advance()
             val value = additive()
+            if (peek().kind == Kind.COMMA) {
+                advance()
+                base = additive()
+            }
             expect(Kind.RPAREN)
             value
         } else {
             unary()
+        }
+        val logBase = base
+        if (logBase != null && token.name != "log") {
+            throw CalcException(CalcError.UNEXPECTED_TOKEN, token.pos)
         }
         return when (token.name) {
             "sin" -> math(token.pos) { Dec.sin(toRadians(argument)) }
@@ -289,7 +299,11 @@ class ExpressionEvaluator(
             }
             "log" -> {
                 if (argument.signum() <= 0) throw CalcException(CalcError.NOT_FINITE, token.pos)
-                math(token.pos) { Dec.log10(argument) }
+                if (logBase == null) {
+                    math(token.pos) { Dec.log10(argument) }
+                } else {
+                    math(token.pos) { Dec.log(argument, logBase) }
+                }
             }
             else -> throw CalcException(CalcError.UNKNOWN_FUNCTION, token.pos)
         }

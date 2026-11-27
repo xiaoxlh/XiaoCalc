@@ -50,6 +50,8 @@ import com.xiaoxlh.xiaocalc.design.Motion
 import com.xiaoxlh.xiaocalc.ui.components.ActionBar
 import com.xiaoxlh.xiaocalc.ui.components.CalcDisplay
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
+import com.xiaoxlh.xiaocalc.ui.components.InsertArgumentDialog
+import com.xiaoxlh.xiaocalc.ui.components.InsertKind
 import com.xiaoxlh.xiaocalc.ui.components.Keypad
 import com.xiaoxlh.xiaocalc.ui.components.overlayBlur
 import com.xiaoxlh.xiaocalc.ui.components.overlayScrim
@@ -77,6 +79,7 @@ fun CalculatorScreen(
     val haptics = rememberKeyHaptics(hapticsEnabled)
     var menuOpen by remember { mutableStateOf(false) }
     var toolsOpen by remember { mutableStateOf(initialToolsOpen) }
+    var insertKind by remember { mutableStateOf<InsertKind?>(null) }
 
     val expressionScroll = rememberScrollState()
     val resultScroll = rememberScrollState()
@@ -85,6 +88,7 @@ fun CalculatorScreen(
 
     BackHandler(enabled = menuOpen) { menuOpen = false }
     BackHandler(enabled = toolsOpen) { toolsOpen = false }
+    BackHandler(enabled = insertKind != null) { insertKind = null }
 
     RotaryHandler(AppPage.CALCULATOR) { pixels ->
         when (
@@ -108,7 +112,10 @@ fun CalculatorScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .overlayBlur(active = menuOpen, enabled = controller.settings.blurEnabled),
+                .overlayBlur(
+                    active = menuOpen || insertKind != null,
+                    enabled = controller.settings.blurEnabled,
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(scaled(layout.header.top)))
@@ -151,7 +158,13 @@ fun CalculatorScreen(
                     page = controller.page,
                     rows = layout.keyRows,
                     hapticsEnabled = hapticsEnabled,
-                    onKey = controller::onKey,
+                    onKey = { key ->
+                        when (key) {
+                            CalcKey.Power -> insertKind = InsertKind.POWER
+                            CalcKey.Log -> insertKind = InsertKind.LOG
+                            else -> controller.onKey(key)
+                        }
+                    },
                     angleUnit = controller.settings.angleUnit,
                     modifier = Modifier.pointerInput(Unit) {
                         val threshold = 48f * density
@@ -235,6 +248,26 @@ fun CalculatorScreen(
                 topPadding = scaled(layout.header.bottom - 8f),
                 endPadding = scaled((Disc.DESIGN - layout.display.maxWidth) / 2f),
             )
+        }
+        AnimatedVisibility(
+            visible = insertKind != null,
+            enter = fadeIn(Motion.enter(Motion.DURATION_SHORT3)),
+            exit = fadeOut(Motion.exit(Motion.DURATION_SHORT2)),
+        ) {
+            val kind = insertKind
+            if (kind != null) {
+                InsertArgumentDialog(
+                    kind = kind,
+                    hapticsEnabled = hapticsEnabled,
+                    onCancel = { insertKind = null },
+                    onInsert = { snippet ->
+                        insertKind = null
+                        controller.insertSnippet(snippet)
+                        controller.onKey(CalcKey.PageMain)
+                    },
+                    blurEnabled = controller.settings.blurEnabled,
+                )
+            }
         }
     }
 }

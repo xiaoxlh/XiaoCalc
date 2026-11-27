@@ -70,6 +70,7 @@ class SharedPreferencesStores(context: Context) : Stores {
         groupDigits = settingsPrefs.getBoolean(CalcSettings.KEY_GROUP, true),
         haptics = settingsPrefs.getBoolean(CalcSettings.KEY_HAPTICS, true),
         themeColor = ThemeColor.fromName(settingsPrefs.getString(CalcSettings.KEY_THEME, null)),
+        customAccent = settingsPrefs.getLong(CalcSettings.KEY_CUSTOM_THEME, 0L).takeIf { it != 0L },
         allowNetwork = settingsPrefs.getBoolean(CalcSettings.KEY_NETWORK, false),
         decimals = settingsPrefs
             .getInt(CalcSettings.KEY_DECIMALS, CalcSettings.FULL)
@@ -89,6 +90,7 @@ class SharedPreferencesStores(context: Context) : Stores {
             .putBoolean(CalcSettings.KEY_GROUP, settings.groupDigits)
             .putBoolean(CalcSettings.KEY_HAPTICS, settings.haptics)
             .putString(CalcSettings.KEY_THEME, settings.themeColor.name)
+            .putLong(CalcSettings.KEY_CUSTOM_THEME, settings.customAccent ?: 0L)
             .putBoolean(CalcSettings.KEY_NETWORK, settings.allowNetwork)
             .putInt(CalcSettings.KEY_DECIMALS, settings.decimals.coerceIn(0, CalcSettings.FULL))
             .putBoolean(CalcSettings.KEY_BLUR, settings.blurEnabled)

@@ -114,6 +114,13 @@ object Dec {
         return ln(x).divide(LN10, MC)
     }
 
+    fun log(x: BigDecimal, base: BigDecimal): BigDecimal {
+        if (x.signum() <= 0) throw ArithmeticException("对数的定义域为 (0, +∞)")
+        if (base.signum() <= 0) throw ArithmeticException("底数的定义域为 (0, 1) ∪ (1, +∞)")
+        if (base.compareTo(ONE) == 0) throw ArithmeticException("底数不能为 1")
+        return ln(x).divide(ln(base), MC)
+    }
+
     private val LN10: BigDecimal by lazy { ln(BigDecimal.TEN) }
 
     fun ln(x: BigDecimal): BigDecimal {

@@ -34,12 +34,16 @@ import com.xiaoxlh.xiaocalc.calc.InMemoryRateStore
 import com.xiaoxlh.xiaocalc.calc.InMemorySettingsStore
 import com.xiaoxlh.xiaocalc.calc.RateCodec
 import com.xiaoxlh.xiaocalc.calc.RateTable
+import com.xiaoxlh.xiaocalc.calc.Hsl
 import com.xiaoxlh.xiaocalc.calc.ThemeColor
+import com.xiaoxlh.xiaocalc.calc.argbOf
 import com.xiaoxlh.xiaocalc.calc.UnitCategory
 import com.xiaoxlh.xiaocalc.calc.Units
 import com.xiaoxlh.xiaocalc.calc.UnitConverterState
 import com.xiaoxlh.xiaocalc.data.RateSource
 import com.xiaoxlh.xiaocalc.design.XiaoCalcTheme
+import com.xiaoxlh.xiaocalc.ui.components.InsertArgumentDialog
+import com.xiaoxlh.xiaocalc.ui.components.InsertKind
 import com.xiaoxlh.xiaocalc.ui.components.PickerOverlay
 import org.junit.Rule
 import org.junit.Test
@@ -116,6 +120,39 @@ class WatchScreenshotTest {
     fun settings_theme_purple() {
         snapshot("settings_theme_purple", theme = ThemeColor.PURPLE) {
             SettingsScreen(controller = state(), time = "10:24", onNavigate = {})
+        }
+    }
+
+    @Test
+    fun theme_screen() {
+        val controller = state()
+        controller.updateSettings { it.copy(customAccent = argbOf(Hsl(268f, 0.85f, 0.64f))) }
+        snapshot("theme_screen") {
+            ThemeScreen(controller = controller, time = "10:24", onNavigate = {})
+        }
+    }
+
+    @Test
+    fun insert_power_dialog() {
+        snapshot("insert_power") {
+            InsertArgumentDialog(
+                kind = InsertKind.POWER,
+                hapticsEnabled = false,
+                onCancel = {},
+                onInsert = {},
+            )
+        }
+    }
+
+    @Test
+    fun insert_log_dialog() {
+        snapshot("insert_log") {
+            InsertArgumentDialog(
+                kind = InsertKind.LOG,
+                hapticsEnabled = false,
+                onCancel = {},
+                onInsert = {},
+            )
         }
     }
 
