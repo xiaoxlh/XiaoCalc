@@ -258,6 +258,7 @@ fun CalculatorScreen(
             if (kind != null) {
                 InsertArgumentDialog(
                     kind = kind,
+                    context = controller.trailingOperand,
                     hapticsEnabled = hapticsEnabled,
                     onCancel = { insertKind = null },
                     onInsert = { snippet ->

@@ -291,7 +291,7 @@ fun ClockText(
         // 圆屏：文字沿表盘弧线排布，胶囊底也画成同一条弧带
         val measurer = rememberTextMeasurer()
         val style = TextStyle(
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = scaledSp(20f),
             fontWeight = FontWeight.Medium,
         )
@@ -362,7 +362,7 @@ fun ClockText(
         Text(
             text = time,
             modifier = pillModifier,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = scaledSp(24f),
             fontWeight = FontWeight.Medium,
             style = NumTextStyle,

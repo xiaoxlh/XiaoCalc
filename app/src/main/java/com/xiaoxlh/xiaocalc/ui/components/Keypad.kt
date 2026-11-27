@@ -264,9 +264,9 @@ internal fun keyContainerColor(key: CalcKey): Color = when (key.kind) {
 internal fun keyContentColor(key: CalcKey): Color = when (key.kind) {
     KeyKind.DIGIT -> MaterialTheme.colorScheme.onSurface
     KeyKind.OPERATOR -> MaterialTheme.colorScheme.onSecondaryContainer
-    KeyKind.FUNCTION -> MaterialTheme.colorScheme.onSurfaceVariant
+    KeyKind.FUNCTION -> MaterialTheme.colorScheme.onSurface
     KeyKind.EQUALS -> MaterialTheme.colorScheme.onSecondary
-    KeyKind.ACTION -> MaterialTheme.colorScheme.onSurfaceVariant
+    KeyKind.ACTION -> MaterialTheme.colorScheme.onSurface
 }
 
 private const val KEY_CORNER_PERCENT = 32

@@ -202,7 +202,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(scaled(4f)))
                 AboutLine("GitHub / 0o0 社区：@xiaoxlh")
                 Spacer(Modifier.height(scaled(4f)))
-                AboutLine("反馈：可登录 o0o.site 或 GitHub 提供反馈")
+                AboutLine("反馈：可登录 0o0.site 或 GitHub 提供反馈")
                 Spacer(Modifier.height(scaled(14f)))
                 DiagnosticsEntry(
                     onClick = {
@@ -224,7 +224,7 @@ private fun AboutLine(text: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = scaled(4f)),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurface,
         fontSize = scaledSp(15f),
         fontWeight = FontWeight.Normal,
         textAlign = TextAlign.Start,

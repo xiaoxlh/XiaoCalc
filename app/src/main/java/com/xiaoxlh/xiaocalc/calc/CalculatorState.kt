@@ -52,6 +52,9 @@ class CalculatorState(
 
     val canEvaluate: Boolean get() = expression.isNotBlank()
 
+    /** 正在输入的那个数，输入弹窗用它显示幂运算的底数 */
+    val trailingOperand: String get() = trailingNumber()
+
     fun onKey(key: CalcKey) {
         when (key) {
             is CalcKey.Digit -> appendDigit(key.value)

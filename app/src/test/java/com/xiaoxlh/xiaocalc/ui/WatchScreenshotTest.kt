@@ -137,6 +137,7 @@ class WatchScreenshotTest {
         snapshot("insert_power") {
             InsertArgumentDialog(
                 kind = InsertKind.POWER,
+                context = "2",
                 hapticsEnabled = false,
                 onCancel = {},
                 onInsert = {},
@@ -149,6 +150,7 @@ class WatchScreenshotTest {
         snapshot("insert_log") {
             InsertArgumentDialog(
                 kind = InsertKind.LOG,
+                context = "",
                 hapticsEnabled = false,
                 onCancel = {},
                 onInsert = {},

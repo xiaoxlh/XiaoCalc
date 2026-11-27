@@ -279,7 +279,7 @@ private fun PageChip(
         contentOverride = if (selected) {
             MaterialTheme.colorScheme.onPrimary
         } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
+            MaterialTheme.colorScheme.onSurface
         },
     )
 }

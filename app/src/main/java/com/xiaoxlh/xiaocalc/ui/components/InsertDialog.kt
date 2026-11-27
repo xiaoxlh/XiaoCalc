@@ -1,8 +1,9 @@
-package com.xiaoxlh.xiaocalc.ui.components
+﻿package com.xiaoxlh.xiaocalc.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,12 +37,13 @@ import com.xiaoxlh.xiaocalc.adaptive.scaled
 import com.xiaoxlh.xiaocalc.adaptive.scaledSp
 import com.xiaoxlh.xiaocalc.design.NumTextStyle
 
-/** 幂运算（只填次数）与对数（真数、底数）共用一个输入弹窗 */
+/** 幂运算（填次数）与对数（填真数、底数）共用一个输入弹窗 */
 enum class InsertKind { POWER, LOG }
 
 @Composable
 fun InsertArgumentDialog(
     kind: InsertKind,
+    context: String,
     hapticsEnabled: Boolean,
     onCancel: () -> Unit,
     onInsert: (String) -> Unit,
@@ -69,14 +72,15 @@ fun InsertArgumentDialog(
     val typed = values.map { it.numericLiteral() }
     val argument = typed[0]
     val base = typed.getOrElse(1) { "" }
-    val canInsert = argument.isNotEmpty() && (kind == InsertKind.POWER || base.isNotEmpty())
+    val canInsert = argument.isNotEmpty() &&
+        (kind == InsertKind.LOG || context.isNotEmpty())
 
     fun confirm() {
         if (!canInsert) return
         haptics(false)
         onInsert(
             when (kind) {
-                InsertKind.POWER -> "^" + argument
+                InsertKind.POWER -> "^" + argument.exponentBody()
                 InsertKind.LOG -> if (base.isEmpty()) "log($argument)" else "log($argument,$base)"
             },
         )
@@ -104,38 +108,36 @@ fun InsertArgumentDialog(
                 modifier = Modifier.padding(
                     start = scaled(12f),
                     end = scaled(12f),
-                    top = scaled(10f),
+                    top = scaled(8f),
                     bottom = scaled(10f),
                 ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
-                    text = if (kind == InsertKind.POWER) "幂运算" else "对数",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = scaledSp(17f),
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
+                DialogHeader(
+                    title = if (kind == InsertKind.POWER) "幂运算" else "对数",
+                    canInsert = canInsert,
+                    onCancel = onCancel,
+                    onInsert = ::confirm,
                 )
-                Spacer(Modifier.height(scaled(7f)))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(scaled(6f)),
-                ) {
-                    labels.forEachIndexed { index, label ->
-                        FieldChip(
-                            label = label,
-                            value = values[index],
-                            selected = index == active,
-                            onClick = {
-                                haptics(false)
-                                active = index
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                Spacer(Modifier.height(scaled(5f)))
+                TemplateRow(
+                    kind = kind,
+                    context = context,
+                    labels = labels,
+                    values = values,
+                    active = active,
+                    onSelect = { index ->
+                        haptics(false)
+                        active = index
+                    },
+                )
+                Spacer(Modifier.height(scaled(5f)))
+                SymbolStrip { symbol ->
+                    haptics(false)
+                    edit(symbol)
                 }
-                Spacer(Modifier.height(scaled(8f)))
-                KEY_ROWS.forEach { row ->
+                Spacer(Modifier.height(scaled(5f)))
+                KEY_ROWS.forEachIndexed { index, row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(scaled(KEY_GAP_DU))) {
                         row.forEach { key ->
                             DialogKey(
@@ -147,34 +149,19 @@ fun InsertArgumentDialog(
                             )
                         }
                     }
-                    Spacer(Modifier.height(scaled(KEY_GAP_DU)))
+                    if (index != KEY_ROWS.lastIndex) Spacer(Modifier.height(scaled(KEY_GAP_DU)))
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(scaled(8f)),
-                ) {
-                    DialogButton(
-                        text = "取消",
-                        onClick = onCancel,
-                        container = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        content = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                    DialogButton(
-                        text = "插入",
-                        onClick = ::confirm,
-                        container = if (canInsert) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest
-                        },
-                        content = if (canInsert) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
+                // 多框时这一行始终存在：非最后一框是"下一项"，最后一框变成"插入"，
+                // 高度不随焦点跳动；单框（幂运算）不需要这一行
+                if (values.size > 1) {
+                    Spacer(Modifier.height(scaled(5f)))
+                    NextBar(
+                        isLast = active == values.lastIndex,
                         enabled = canInsert,
-                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            haptics(false)
+                            if (active == values.lastIndex) confirm() else active += 1
+                        },
                     )
                 }
             }
@@ -183,17 +170,144 @@ fun InsertArgumentDialog(
 }
 
 @Composable
-private fun FieldChip(
+private fun DialogHeader(
+    title: String,
+    canInsert: Boolean,
+    onCancel: () -> Unit,
+    onInsert: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "取消",
+            modifier = Modifier
+                .clip(RoundedCornerShape(scaled(14f)))
+                .clickable(role = Role.Button, onClickLabel = "取消", onClick = onCancel)
+                .padding(horizontal = scaled(6f), vertical = scaled(2f)),
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = scaledSp(15f),
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+        )
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = scaledSp(17f),
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+        )
+        Text(
+            text = "插入",
+            modifier = Modifier
+                .clip(RoundedCornerShape(scaled(14f)))
+                .background(
+                    if (canInsert) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
+                    },
+                )
+                .clickable(enabled = canInsert, role = Role.Button, onClickLabel = "插入", onClick = onInsert)
+                .padding(horizontal = scaled(10f), vertical = scaled(2f)),
+            color = if (canInsert) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            fontSize = scaledSp(15f),
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun TemplateRow(
+    kind: InsertKind,
+    context: String,
+    labels: List<String>,
+    values: List<String>,
+    active: Int,
+    onSelect: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (kind == InsertKind.POWER) {
+            ContextChip(context.ifEmpty { "—" })
+            TemplateGlyph("^")
+            FieldBox(
+                label = labels[0],
+                value = values[0],
+                selected = active == 0,
+                onClick = { onSelect(0) },
+            )
+            return@Row
+        }
+        TemplateGlyph("log", wide = true)
+        TemplateGlyph("(")
+        FieldBox(labels[0], values[0], active == 0) { onSelect(0) }
+        TemplateGlyph(",")
+        FieldBox(labels[1], values[1], active == 1) { onSelect(1) }
+        TemplateGlyph(")")
+    }
+}
+
+@Composable
+private fun TemplateGlyph(text: String, wide: Boolean = false) {
+    Text(
+        text = text,
+        modifier = Modifier.width(scaled(if (wide) 28f else 10f)),
+        color = MaterialTheme.colorScheme.onSurface,
+        fontSize = scaledSp(19f),
+        fontWeight = FontWeight.Bold,
+        style = NumTextStyle,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+    )
+}
+
+@Composable
+private fun ContextChip(text: String) {
+    Box(
+        modifier = Modifier
+            .height(scaled(FIELD_HEIGHT_DU))
+            .width(scaled(54f))
+            .clip(RoundedCornerShape(scaled(12f)))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(horizontal = scaled(4f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = scaledSp(15f),
+            fontWeight = FontWeight.Bold,
+            style = NumTextStyle,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun FieldBox(
     label: String,
     value: String,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(scaled(14f))
+    val shape = RoundedCornerShape(scaled(12f))
     Column(
-        modifier = modifier
+        modifier = Modifier
             .height(scaled(FIELD_HEIGHT_DU))
+            .width(scaled(62f))
             .clip(shape)
             .background(
                 if (selected) {
@@ -212,34 +326,57 @@ private fun FieldChip(
                 shape = shape,
             )
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .padding(horizontal = scaled(6f)),
+            .padding(horizontal = scaled(4f)),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = if (selected) "$label ·" else label,
-            color = if (selected) {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            fontSize = scaledSp(12f),
+            text = label,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = scaledSp(10f),
             fontWeight = FontWeight.Medium,
             maxLines = 1,
         )
         Text(
-            text = value.ifEmpty { "—" },
-            color = if (selected) {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            },
-            fontSize = scaledSp(19f),
+            text = value.ifEmpty { "·" },
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = scaledSp(15f),
             fontWeight = FontWeight.Bold,
             style = NumTextStyle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+@Composable
+private fun SymbolStrip(onSymbol: (String) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(scaled(4f)),
+    ) {
+        SYMBOLS.forEach { symbol ->
+            Box(
+                modifier = Modifier
+                    .width(scaled(SYMBOL_WIDTH_DU))
+                    .height(scaled(SYMBOL_HEIGHT_DU))
+                    .clip(RoundedCornerShape(scaled(8f)))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .clickable(role = Role.Button, onClickLabel = symbol, onClick = { onSymbol(symbol) }),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = symbol,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = scaledSp(15f),
+                    fontWeight = FontWeight.Bold,
+                    style = NumTextStyle,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 
@@ -267,28 +404,36 @@ private fun DialogKey(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DialogButton(
-    text: String,
-    onClick: () -> Unit,
-    container: androidx.compose.ui.graphics.Color,
-    content: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
+private fun NextBar(isLast: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        modifier = modifier
-            .height(scaled(FIELD_HEIGHT_DU))
-            .clip(RoundedCornerShape(scaled(16f)))
-            .background(container)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(scaled(NEXT_BAR_DU))
+            .clip(RoundedCornerShape(scaled(14f)))
+            .background(
+                if (isLast && enabled) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHighest
+                },
+            )
+            .clickable(
+                enabled = !isLast || enabled,
+                role = Role.Button,
+                onClickLabel = if (isLast) "插入" else "下一项",
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = text,
-            color = content,
-            fontSize = scaledSp(17f),
+            text = if (isLast) "插入 ✓" else "下一项 ›",
+            color = if (isLast && enabled) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+            fontSize = scaledSp(15f),
             fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
             maxLines = 1,
         )
     }
@@ -302,6 +447,10 @@ private fun String.numericLiteral(): String = when {
     else -> this
 }
 
+/** 指数里带运算符时补括号，保证 "^1+2" 不会被读成 "(x^1)+2" */
+private fun String.exponentBody(): String =
+    if (any { it in "+-−×÷()" }) "($this)" else this
+
 private const val BACKSPACE_GLYPH = "⌫"
 
 private val KEY_ROWS = listOf(
@@ -311,12 +460,20 @@ private val KEY_ROWS = listOf(
     listOf(".", "0", BACKSPACE_GLYPH),
 )
 
-private const val PANEL_WIDTH_DU = 224f
+private val SYMBOLS = listOf("√", "π", "e", "(", ")", "+", "-", "×", "÷", "%", "^")
 
-private const val KEY_GAP_DU = 6f
+private const val PANEL_WIDTH_DU = 214f
 
-private const val KEY_WIDTH_DU = 64f
+private const val KEY_GAP_DU = 5f
+
+private const val KEY_WIDTH_DU = 60f
 
 private const val KEY_HEIGHT_DU = 34f
 
-private const val FIELD_HEIGHT_DU = 36f
+private const val FIELD_HEIGHT_DU = 34f
+
+private const val SYMBOL_WIDTH_DU = 26f
+
+private const val SYMBOL_HEIGHT_DU = 22f
+
+private const val NEXT_BAR_DU = 24f
