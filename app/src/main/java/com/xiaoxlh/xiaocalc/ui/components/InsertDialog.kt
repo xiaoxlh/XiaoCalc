@@ -49,7 +49,10 @@ fun InsertArgumentDialog(
 ) {
     val haptics = rememberKeyHaptics(hapticsEnabled)
     val labels = if (kind == InsertKind.POWER) listOf("次数") else listOf("真数", "底数")
-    var values by remember(kind) { mutableStateOf(List(labels.size) { "" }) }
+    // 对数默认按常用对数预填 10，清空后插入 log(x)，仍按 10 计算
+    var values by remember(kind) {
+        mutableStateOf(if (kind == InsertKind.LOG) listOf("", "10") else listOf(""))
+    }
     var active by remember(kind) { mutableStateOf(0) }
 
     fun edit(key: String) {
