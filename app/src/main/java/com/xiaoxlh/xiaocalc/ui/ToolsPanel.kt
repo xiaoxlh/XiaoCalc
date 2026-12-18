@@ -136,7 +136,7 @@ private fun ToolTile(
             Text(
                 text = subtitle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = scaledSp(12f),
+                fontSize = scaledSp(13.5f),
                 fontWeight = FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

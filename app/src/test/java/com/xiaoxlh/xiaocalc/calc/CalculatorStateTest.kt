@@ -300,6 +300,54 @@ class CalculatorStateTest {
     }
 
     @Test
+    fun `撤销删除会按原位置插回并落盘`() {
+        val s = state()
+        s.type("1+1")
+        s.onKey(CalcKey.Equals)
+        s.type("2×3")
+        s.onKey(CalcKey.Equals)
+        s.type("3+3")
+        s.onKey(CalcKey.Equals)
+        val middle = s.history[1]
+        s.removeHistory(middle)
+        assertEquals(2, s.history.size)
+        s.restoreHistory(middle, 1)
+        assertEquals(3, s.history.size)
+        assertEquals("3+3", s.history[0].expression)
+        assertEquals("2×3", s.history[1].expression)
+        assertEquals("1+1", s.history[2].expression)
+        val saved = historyStore.loadEntries()
+        assertEquals(3, saved.size)
+        assertEquals("2×3", saved[1].expression)
+    }
+
+    @Test
+    fun `撤销删除时越界索引收拢到末尾`() {
+        val s = state()
+        s.type("1+1")
+        s.onKey(CalcKey.Equals)
+        val only = s.history.first()
+        s.removeHistory(only)
+        s.restoreHistory(only, 99)
+        assertEquals(listOf(only), s.history.toList())
+        assertEquals(listOf(only), historyStore.loadEntries())
+    }
+
+    @Test
+    fun `撤销已恢复的条目不会重复插入`() {
+        val s = state()
+        s.type("1+1")
+        s.onKey(CalcKey.Equals)
+        val entry = s.history.first()
+        s.removeHistory(entry)
+        s.restoreHistory(entry, -3)
+        s.restoreHistory(entry, 0)
+        assertEquals(1, s.history.size)
+        assertEquals(entry, s.history.first())
+        assertEquals(1, historyStore.loadEntries().size)
+    }
+
+    @Test
     fun `设置变更会持久化`() {
         val s = state()
         s.updateSettings { it.copy(keepRoot = true, haptics = false) }

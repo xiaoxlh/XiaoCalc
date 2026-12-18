@@ -35,8 +35,8 @@ android {
         applicationId = "com.xiaoxlh.xiaocalc"
         minSdk = 26
         targetSdk = 34
-        versionCode = 27
-        versionName = "2.0.7"
+        versionCode = 28
+        versionName = "2.0.8"
     }
 
     buildTypes {

@@ -44,9 +44,8 @@ import com.xiaoxlh.xiaocalc.ui.components.RotaryHandler
 import com.xiaoxlh.xiaocalc.ui.components.RotaryTarget
 import com.xiaoxlh.xiaocalc.ui.components.SelectChip
 import com.xiaoxlh.xiaocalc.ui.components.overlayBlur
+import com.xiaoxlh.xiaocalc.ui.components.WatchBackButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
-import com.xiaoxlh.xiaocalc.ui.components.WatchIconButton
-import com.xiaoxlh.xiaocalc.ui.components.WatchIcons
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
 import com.xiaoxlh.xiaocalc.ui.components.rotaryTarget
 import kotlinx.coroutines.launch
@@ -126,14 +125,12 @@ fun UnitsScreen(
             WatchHeader(
                 zone = layout.header,
                 leading = {
-                    WatchIconButton(
+                    WatchBackButton(
                         onClick = {
                             haptics(false)
                             onNavigate(AppPage.CALCULATOR)
                         },
-                        icon = WatchIcons.Back,
                         contentDescription = "返回计算器",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
                 center = { ClockText(time, zone = layout.header, pill = false) },

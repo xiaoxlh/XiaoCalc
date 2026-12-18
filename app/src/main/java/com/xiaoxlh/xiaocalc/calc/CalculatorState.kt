@@ -263,6 +263,17 @@ class CalculatorState(
         }
     }
 
+    /**
+     * 撤销删除：把刚删掉的 [entry] 插回它原来的 [index]（索引越界时收拢到末尾），并落盘。
+     * 条目已经在列表里时直接忽略，避免连点「撤销」把它重复插进去。
+     */
+    fun restoreHistory(entry: HistoryEntry, index: Int) {
+        if (history.any { it == entry }) return
+        history.add(index.coerceIn(0, history.size), entry)
+        while (history.size > MAX_HISTORY) history.removeAt(history.lastIndex)
+        historyStore.saveEntries(history.toList())
+    }
+
     fun reuse(entry: HistoryEntry) {
         expression = NumberFormatter.desuperscript(entry.expression)
         resultText = ""

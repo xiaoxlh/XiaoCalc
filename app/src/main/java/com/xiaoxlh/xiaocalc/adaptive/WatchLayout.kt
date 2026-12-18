@@ -62,7 +62,7 @@ data class WatchLayout(
         const val ROWS = 4
         const val KEY_GAP = 5f
         const val ACTION_ITEMS = 4
-        const val HEADER_ICON_TOUCH = 36f
+        const val HEADER_ICON_TOUCH = 40f
         const val BAND_SAFETY = 0.96f
 
         /** 键盘行比其它分区更贴近弦长：按键越大越好按，0.98 仍留 1% 余量 */
@@ -73,9 +73,9 @@ data class WatchLayout(
         private const val R_HEADER_TOP = 16f
         private const val R_HEADER_HEIGHT = 40f
         private const val R_DISPLAY_TOP = 60f
-        private const val R_DISPLAY_HEIGHT = 70f
-        private const val R_KEYPAD_TOP = 134f
-        private const val R_KEYPAD_HEIGHT = 172f
+        private const val R_DISPLAY_HEIGHT = 64f
+        private const val R_KEYPAD_TOP = 128f
+        private const val R_KEYPAD_HEIGHT = 178f
         private const val R_ACTION_TOP = 310f
         private const val R_ACTION_HEIGHT = 42f
         private const val R_CONTENT_TOP = 56f

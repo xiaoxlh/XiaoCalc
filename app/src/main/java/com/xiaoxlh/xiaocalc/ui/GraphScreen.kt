@@ -80,9 +80,8 @@ import com.xiaoxlh.xiaocalc.design.curveColors
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
 import com.xiaoxlh.xiaocalc.ui.components.ExpressionEditor
 import com.xiaoxlh.xiaocalc.ui.components.RotaryHandler
+import com.xiaoxlh.xiaocalc.ui.components.WatchBackButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
-import com.xiaoxlh.xiaocalc.ui.components.WatchIconButton
-import com.xiaoxlh.xiaocalc.ui.components.WatchIcons
 import com.xiaoxlh.xiaocalc.ui.components.WatchVectorIcons
 import com.xiaoxlh.xiaocalc.ui.components.discClip
 import com.xiaoxlh.xiaocalc.ui.components.overlayBlur
@@ -307,14 +306,12 @@ fun GraphScreen(
                 WatchHeader(
                     zone = layout.header,
                     leading = {
-                        WatchIconButton(
+                        WatchBackButton(
                             onClick = {
                                 haptics(false)
                                 onNavigate(AppPage.CALCULATOR)
                             },
-                            icon = WatchIcons.Back,
                             contentDescription = "返回计算器",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
                     center = { ClockText(time, zone = layout.header, pill = false) },
@@ -502,8 +499,8 @@ private fun GraphReadout(
             Text(
                 text = "定义域 ${facts.domain} · 值域 ${facts.range}",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = scaledSp(11.5f),
-                lineHeight = scaledSp(14f),
+                fontSize = scaledSp(12.5f),
+                lineHeight = scaledSp(15.5f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -517,8 +514,8 @@ private fun GraphReadout(
             Text(
                 text = subtitle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = scaledSp(11.5f),
-                lineHeight = scaledSp(14f),
+                fontSize = scaledSp(12.5f),
+                lineHeight = scaledSp(15.5f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
@@ -539,7 +536,7 @@ private fun GraphReadout(
 private fun ReadoutChip(text: String, onClick: () -> Unit, primary: Boolean = false) {
     Box(
         modifier = Modifier
-            .height(scaled(22f))
+            .height(scaled(24f))
             .clip(RoundedCornerShape(percent = 50))
             .background(
                 if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -551,7 +548,7 @@ private fun ReadoutChip(text: String, onClick: () -> Unit, primary: Boolean = fa
         Text(
             text = text,
             color = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-            fontSize = scaledSp(11.5f),
+            fontSize = scaledSp(12.5f),
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             softWrap = false,
@@ -658,7 +655,7 @@ private fun PlotCanvas(
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val ringColor = MaterialTheme.colorScheme.background
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val labelSize = scaledSp(10f)
+    val labelSize = scaledSp(11f)
     val measurer = rememberTextMeasurer()
 
     // BigDecimal -> Double 只在分析结果变化时做一次，绘制路径里不再每帧转换 401×N 个点

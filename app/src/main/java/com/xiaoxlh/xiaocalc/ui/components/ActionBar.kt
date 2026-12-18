@@ -78,8 +78,9 @@ fun ActionBar(
                 hapticsEnabled = hapticsEnabled,
                 onKey = onKey,
                 glyphOverride = "C",
-                containerOverride = MaterialTheme.colorScheme.errorContainer,
-                contentOverride = MaterialTheme.colorScheme.onErrorContainer,
+                // 清空是低频操作：用中性容器色，红色只留给「=」这个主操作
+                containerOverride = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentOverride = MaterialTheme.colorScheme.onSurface,
                 fontWeightOverride = FontWeight.Bold,
             )
             CalcKeyButton(
@@ -238,7 +239,7 @@ private fun PageToggleChip(
                 Text(
                     text = label,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = scaledSp(10f),
+                    fontSize = scaledSp(11f),
                     fontWeight = FontWeight.Bold,
                     style = NumTextStyle,
                     maxLines = 1,

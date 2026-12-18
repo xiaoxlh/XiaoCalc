@@ -79,7 +79,7 @@ class UnitConverterStateTest {
         val s = state()
         s.type(".5")
         assertEquals(".5", s.input)
-        assertEquals("1.640419947506562", s.convertedText(settings))
+        assertEquals("1.64041995", s.convertedText(settings))
     }
 
     @Test
@@ -186,7 +186,7 @@ class UnitConverterStateTest {
     fun `换算结果按当前单位对给出`() {
         val s = state()
         s.type("1")
-        assertEquals("3.280839895013123", s.convertedText(settings))
+        assertEquals("3.2808399", s.convertedText(settings))
         s.selectTo(2)
         assertEquals("100", s.convertedText(settings))
     }

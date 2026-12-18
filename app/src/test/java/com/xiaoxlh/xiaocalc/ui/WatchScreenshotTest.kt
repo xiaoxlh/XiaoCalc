@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Alignment
 import com.xiaoxlh.xiaocalc.adaptive.scaled
 import com.xiaoxlh.xiaocalc.ui.components.SliderRow
@@ -259,6 +260,46 @@ class WatchScreenshotTest {
     fun history_empty() {
         snapshot("history_empty") {
             HistoryScreen(controller = state(), time = "10:24", onNavigate = {})
+        }
+    }
+
+    private fun historySample(): List<HistoryEntry> = listOf(
+        HistoryEntry("12345×678", "8,369,910", 1L),
+        HistoryEntry("√8", "2√2", 2L),
+        HistoryEntry("sin(30)+2^10", "1,024.5", 3L),
+    )
+
+    @Test
+    fun history_confirm() {
+        val controller = state(history = historySample())
+        snapshot("history_confirm") {
+            Box(Modifier.fillMaxSize()) {
+                HistoryScreen(controller = controller, time = "10:24", onNavigate = {})
+                ClearHistoryDialog(
+                    count = 3,
+                    hapticsEnabled = false,
+                    blurEnabled = true,
+                    onCancel = {},
+                    onConfirm = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun history_undo() {
+        val controller = state(history = historySample())
+        snapshot("history_undo") {
+            Box(Modifier.fillMaxSize()) {
+                HistoryScreen(controller = controller, time = "10:24", onNavigate = {})
+                UndoPill(
+                    onUndo = {},
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = scaled(24f))
+                        .width(scaled(192f)),
+                )
+            }
         }
     }
 

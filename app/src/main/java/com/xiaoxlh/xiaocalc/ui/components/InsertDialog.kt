@@ -1,4 +1,4 @@
-﻿package com.xiaoxlh.xiaocalc.ui.components
+package com.xiaoxlh.xiaocalc.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -331,7 +331,7 @@ private fun FieldBox(
         Text(
             text = label,
             color = MaterialTheme.colorScheme.onSurface,
-            fontSize = scaledSp(10f),
+            fontSize = scaledSp(11.5f),
             fontWeight = FontWeight.Medium,
             maxLines = 1,
         )

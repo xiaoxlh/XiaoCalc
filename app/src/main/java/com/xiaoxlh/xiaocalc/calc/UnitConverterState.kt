@@ -119,10 +119,19 @@ class UnitConverterState(initialCategory: UnitCategory = UnitCategory.LENGTH) {
     fun convertedText(settings: CalcSettings): String? {
         val value = (evaluate(settings) as? InputValue.Ok)?.value ?: return null
         val converted = Units.convert(value, from, to)
-        return NumberFormatter.format(converted, settings)
+        // 换算系数本身是近似值，16 位尾数（如 41.01049868766404）读不出更多信息；
+        // 用户没主动选「全部精度」以外的位数时，最多保留 8 位小数。
+        val effective = if (settings.decimals >= CalcSettings.FULL) {
+            settings.copy(decimals = UNIT_DECIMALS_FULL)
+        } else {
+            settings
+        }
+        return NumberFormatter.format(converted, effective)
     }
 
     private companion object {
+        /** 「全部精度」下单位换算结果最多保留的小数位 */
+        const val UNIT_DECIMALS_FULL = 8
         val BINARY_OPERATORS = setOf('+', '-', '×', '÷', '^', '%')
         val FUNCTION_TAILS = listOf("sin(", "cos(", "tan(", "ln(", "log(", "mod", "√(")
     }
