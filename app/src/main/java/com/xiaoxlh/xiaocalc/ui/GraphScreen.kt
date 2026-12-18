@@ -104,15 +104,15 @@ private val TRIG_ANY = listOf("sin", "cos", "tan")
 private const val SHEET_COLLAPSED_DU = 46f
 private const val SHEET_EXPANDED_DU = 280f
 
-private const val SHEET_BOTTOM_DU = 344f
+private const val SHEET_BOTTOM_DU = 348f
 
 private val SHEET_WIDTH_DU =
     Disc.chordInBand(SHEET_BOTTOM_DU - SHEET_EXPANDED_DU, SHEET_BOTTOM_DU) * 0.98f
 
 private const val PLOT_TOP_DU = 52f
-private const val PLOT_BOTTOM_DU = 236f
+private const val PLOT_BOTTOM_DU = 226f
 
-private const val POINT_TOP_DU = 238f
+private const val POINT_TOP_DU = 226f
 
 private const val SHEET_ANIM_MS = 240
 
