@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,9 +63,13 @@ import com.xiaoxlh.xiaocalc.adaptive.scaled
 import com.xiaoxlh.xiaocalc.adaptive.scaledSp
 import com.xiaoxlh.xiaocalc.calc.Analysis
 import com.xiaoxlh.xiaocalc.calc.AngleUnit
+import com.xiaoxlh.xiaocalc.calc.CalcException
 import com.xiaoxlh.xiaocalc.calc.CalcSettings
 import com.xiaoxlh.xiaocalc.calc.Dec
+import com.xiaoxlh.xiaocalc.calc.ExpressionEvaluator
 import com.xiaoxlh.xiaocalc.calc.FunctionAnalysis
+import com.xiaoxlh.xiaocalc.calc.FunctionFacts
+import com.xiaoxlh.xiaocalc.calc.FunctionProperties
 import com.xiaoxlh.xiaocalc.calc.GraphFunction
 import com.xiaoxlh.xiaocalc.calc.GraphState
 import com.xiaoxlh.xiaocalc.calc.NotablePoint
@@ -83,8 +89,11 @@ import com.xiaoxlh.xiaocalc.ui.components.overlayBlur
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
 import java.math.BigDecimal
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.log10
 import kotlin.math.pow
 import com.xiaoxlh.xiaocalc.design.surfaceContainerHighest
@@ -101,9 +110,9 @@ private val SHEET_WIDTH_DU =
     Disc.chordInBand(SHEET_BOTTOM_DU - SHEET_EXPANDED_DU, SHEET_BOTTOM_DU) * 0.98f
 
 private const val PLOT_TOP_DU = 52f
-private const val PLOT_BOTTOM_DU = 250f
+private const val PLOT_BOTTOM_DU = 236f
 
-private const val POINT_TOP_DU = 252f
+private const val POINT_TOP_DU = 238f
 
 private const val SHEET_ANIM_MS = 240
 
@@ -144,20 +153,54 @@ fun GraphScreen(
             settled = target
         }
     }
-    val analyses = remember(exprKey, settled, settings.angleUnit) {
-        curves.map {
-            FunctionAnalysis.analyze(it.value.expression, settled.first, settled.second, settings.angleUnit)
-        }
-    }
     val active = state.activeCurve
+    // 一次 analyze 要做 401 次 BigDecimal 求值再做零点/极值二分求根（tan、sin+cos 这类表达式上百毫秒），
+    // 首帧同步算一次保证画面完整，之后的变化放到后台线程算，算完再切回主线程；
+    // 等待期间沿用上一份结果，绘制时按新视窗投影，和手势期间一致。
+    var computation by remember {
+        mutableStateOf(
+            computeGraph(curves, active, state.editing, state.functions, settled.first, settled.second, settings.angleUnit),
+        )
+    }
+    var computing by remember { mutableStateOf(false) }
+    LaunchedEffect(exprKey, settled, settings.angleUnit, active, state.editing) {
+        computing = true
+        val result = withContext(Dispatchers.Default) {
+            computeGraph(curves, active, state.editing, state.functions, settled.first, settled.second, settings.angleUnit)
+        }
+        computation = result
+        computing = false
+    }
+    val analyses = computation.analyses
+    val facts = computation.facts
     val points = analyses.getOrNull(active)?.points.orEmpty()
 
     val selectedIndex = state.clampSelection(points.size)
 
+    val activeExpression = state.functions.getOrNull(state.editing)?.expression.orEmpty()
+    val cursorX = state.cursorX
+    val cursorY = remember(cursorX, activeExpression, settings.angleUnit) {
+        if (cursorX == null || activeExpression.isBlank()) null else evaluateAt(activeExpression, cursorX, settings.angleUnit)
+    }
+    // 点按后的一次性提示（例如点到了函数无定义的 x）
+    var notice by remember { mutableStateOf<String?>(null) }
+    var querying by remember { mutableStateOf(false) }
+    // pointerInput 只在 state 变化时重启，这里拿最新的分析结果与采样点
+    val tapContext = rememberUpdatedState(
+        TapContext(
+            expression = activeExpression,
+            curve = state.editing,
+            samples = analyses.getOrNull(active)?.samples.orEmpty(),
+            points = points,
+            angleUnit = settings.angleUnit,
+        ),
+    )
+    LaunchedEffect(activeExpression, selectedIndex, state.xMin, state.xMax) { notice = null }
+
     // auto-fit only while the user has not taken over the view
     val fittedY = remember(analyses) { FunctionAnalysis.viewRange(analyses.flatMap { it.samples }) }
-    LaunchedEffect(exprKey) {
-        if (state.autoFit && exprKey.isNotEmpty()) state.fitY(fittedY.first, fittedY.second)
+    LaunchedEffect(exprKey, settled, state.autoFit, analyses) {
+        if (state.autoFit && exprKey.isNotEmpty() && analyses.isNotEmpty()) state.fitY(fittedY.first, fittedY.second)
     }
 
     RotaryHandler(AppPage.GRAPH) { pixels ->
@@ -184,7 +227,9 @@ fun GraphScreen(
                 analyses = analyses,
                 colors = curveColors,
                 active = active,
-                selected = selectedIndex,
+                selected = if (cursorX != null) -1 else selectedIndex,
+                cursorX = cursorX,
+                cursorY = cursorY,
                 xMin = state.xMin,
                 xMax = state.xMax,
                 yMin = state.yMin,
@@ -208,6 +253,53 @@ fun GraphScreen(
                                 )
                             }
                         }
+                    }
+                    .pointerInput(state) {
+                        detectTapGestures { offset ->
+                            val ctx = tapContext.value
+                            if (ctx.expression.isBlank()) return@detectTapGestures
+                            val du = size.width / Disc.DESIGN
+                            val top = PLOT_TOP_DU * du
+                            val bottom = PLOT_BOTTOM_DU * du
+                            if (size.width <= 0 || offset.y < top || offset.y > bottom) return@detectTapGestures
+                            val left = state.xMin.toDouble()
+                            val right = state.xMax.toDouble()
+                            val low = state.yMin.toDouble()
+                            val high = state.yMax.toDouble()
+                            val plotW = size.width
+                            val plotH = bottom - top
+                            if (plotW <= 0f || plotH <= 0f || right <= left || high <= low) return@detectTapGestures
+                            fun sx(value: Double) = ((value - left) / (right - left) * plotW).toFloat()
+                            fun sy(value: Double) = (bottom - (value - low) / (high - low) * plotH).toFloat()
+                            val hitRadius = 16f * du
+                            var hit = -1
+                            var best = Float.MAX_VALUE
+                            ctx.points.forEachIndexed { index, point ->
+                                val distance = hypot(sx(point.x.toDouble()) - offset.x, sy(point.y.toDouble()) - offset.y)
+                                if (distance <= hitRadius && distance < best) {
+                                    best = distance
+                                    hit = index
+                                }
+                            }
+                            if (hit >= 0) {
+                                haptics(true)
+                                notice = null
+                                state.selectPoint(hit)
+                            } else {
+                                val rawX = left + offset.x / plotW * (right - left)
+                                val nearest = ctx.samples.minByOrNull { abs(it.x.toDouble() - rawX) }
+                                    ?: return@detectTapGestures
+                                val y = evaluateAt(ctx.expression, nearest.x, ctx.angleUnit)
+                                if (y != null) {
+                                    haptics(false)
+                                    notice = null
+                                    state.setCursor(nearest.x)
+                                } else {
+                                    haptics(false)
+                                    notice = "${curveLabel(ctx.curve)} 在 x = ${graphNumber(nearest.x)} 处无定义"
+                                }
+                            }
+                        }
                     },
             )
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -228,16 +320,29 @@ fun GraphScreen(
                     center = { ClockText(time, zone = layout.header, pill = false) },
                 )
                 Spacer(Modifier.height(scaled(POINT_TOP_DU - layout.header.bottom)))
-                PointLine(
+                GraphReadout(
                     curve = state.editing,
-                    expression = state.functions.getOrNull(state.editing)?.expression.orEmpty(),
-                    point = points.getOrNull(selectedIndex),
+                    expression = activeExpression,
+                    point = if (cursorX == null) points.getOrNull(selectedIndex) else null,
                     index = selectedIndex,
                     count = points.size,
+                    cursorX = cursorX,
+                    cursorY = cursorY,
+                    notice = notice,
+                    computing = computing,
+                    facts = facts,
                     xMin = state.xMin,
                     xMax = state.xMax,
                     angleUnit = settings.angleUnit,
                     color = colors.getOrNull(state.editing) ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                    onQuery = {
+                        haptics(false)
+                        querying = true
+                    },
+                    onClearCursor = {
+                        haptics(false)
+                        state.clearCursor()
+                    },
                 )
                 Spacer(Modifier.weight(1f))
             }
@@ -297,6 +402,35 @@ fun GraphScreen(
                 onDone = { text ->
                     state.update(index, text)
                     editingRow = -1
+                    // 输入完成后直接看图：收起面板
+                    if (text.isNotBlank()) sheetOpen = false
+                },
+                blurEnabled = settings.blurEnabled,
+            )
+        }
+        AnimatedVisibility(
+            visible = querying,
+            enter = fadeIn(Motion.enter(Motion.DURATION_SHORT3)),
+            exit = fadeOut(Motion.exit(Motion.DURATION_SHORT2)),
+        ) {
+            ExpressionEditor(
+                title = "求 y(x)",
+                initialText = state.cursorX?.let { queryText(it) }.orEmpty(),
+                placeholder = "输入 x，如 1.5 或 π/2",
+                tokens = listOf("π", "e", "√", "^"),
+                hapticsEnabled = hapticsEnabled,
+                allowVariable = false,
+                onCancel = { querying = false },
+                onDone = { text ->
+                    querying = false
+                    val x = evaluateConstant(text, settings.angleUnit)
+                    if (x == null) {
+                        notice = "无法计算这个 x"
+                    } else {
+                        notice = null
+                        state.setCursor(x)
+                        state.revealX(x)
+                    }
                 },
                 blurEnabled = settings.blurEnabled,
             )
@@ -308,16 +442,23 @@ private val GRAPH_TOKENS =
     listOf("^", "√", "π", "e", "sin(", "cos(", "tan(", "ln(", "log(")
 
 @Composable
-private fun PointLine(
+private fun GraphReadout(
     curve: Int,
     expression: String,
     point: NotablePoint?,
     index: Int,
     count: Int,
+    cursorX: BigDecimal?,
+    cursorY: BigDecimal?,
+    notice: String?,
+    computing: Boolean,
+    facts: FunctionFacts?,
     xMin: BigDecimal,
     xMax: BigDecimal,
     angleUnit: AngleUnit,
     color: Color,
+    onQuery: () -> Unit,
+    onClearCursor: () -> Unit,
 ) {
     val deg = if (TRIG_ANY.any { expression.contains(it) }) {
         if (angleUnit == AngleUnit.DEG) "deg " else "rad "
@@ -326,16 +467,23 @@ private fun PointLine(
     }
     val title = when {
         expression.isBlank() -> "尚未输入函数"
+        computing && facts == null -> "正在计算…"
+        notice != null -> notice
+        cursorX != null && cursorY != null -> "${curveLabel(curve)}  (${graphNumber(cursorX)}, ${graphNumber(cursorY)})"
+        cursorX != null -> "${curveLabel(curve)} 在 x = ${graphNumber(cursorX)} 处无定义"
         point == null -> "范围内没有可标注的点"
         else -> {
             val x = point.exactX ?: graphNumber(point.x)
             "${curveLabel(curve)} ${point.kind.label}  ($x, ${graphNumber(point.y)})"
         }
     }
+    val highlighted = expression.isNotBlank() && notice == null &&
+        (cursorX == null || cursorY != null) && (cursorX != null || point != null)
     val subtitle = if (expression.isBlank()) {
         "点击下方添加"
     } else {
-        "$deg[${format(xMin)}, ${format(xMax)}]" + if (count > 0) "  ·  ${index + 1}/$count" else ""
+        "$deg[${format(xMin)}, ${format(xMax)}]" +
+            if (count > 0 && cursorX == null) "  ·  ${index + 1}/$count" else ""
     }
     Column(
         modifier = Modifier.width(scaled(SHEET_WIDTH_DU + 40f)),
@@ -343,20 +491,137 @@ private fun PointLine(
     ) {
         Text(
             text = title,
-            color = if (point != null) color else MaterialTheme.colorScheme.onSurface,
+            color = if (highlighted) color else MaterialTheme.colorScheme.onSurface,
             fontSize = scaledSp(16f),
+            lineHeight = scaledSp(19f),
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (facts != null) {
+            Text(
+                text = "定义域 ${facts.domain} · 值域 ${facts.range}",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = scaledSp(11.5f),
+                lineHeight = scaledSp(14f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.height(scaled(2f)))
+        Row(
+            modifier = Modifier.width(scaled(SHEET_WIDTH_DU + 40f)),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = subtitle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = scaledSp(11.5f),
+                lineHeight = scaledSp(14f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (expression.isNotBlank()) {
+                Spacer(Modifier.width(scaled(6f)))
+                if (cursorX != null) {
+                    ReadoutChip(text = "清除", onClick = onClearCursor)
+                    Spacer(Modifier.width(scaled(4f)))
+                }
+                ReadoutChip(text = "求 y(x)", onClick = onQuery, primary = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadoutChip(text: String, onClick: () -> Unit, primary: Boolean = false) {
+    Box(
+        modifier = Modifier
+            .height(scaled(22f))
+            .clip(RoundedCornerShape(percent = 50))
+            .background(
+                if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+            )
+            .clickable(role = Role.Button, onClickLabel = text, onClick = onClick)
+            .padding(horizontal = scaled(10f)),
+        contentAlignment = Alignment.Center,
+    ) {
         Text(
-            text = subtitle,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = scaledSp(12f),
+            text = text,
+            color = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            fontSize = scaledSp(11.5f),
+            fontWeight = FontWeight.Bold,
             maxLines = 1,
+            softWrap = false,
         )
     }
 }
+
+private data class TapContext(
+    val expression: String,
+    val curve: Int,
+    val samples: List<Sample>,
+    val points: List<NotablePoint>,
+    val angleUnit: AngleUnit,
+)
+
+private data class GraphComputation(
+    val analyses: List<Analysis>,
+    val facts: FunctionFacts?,
+)
+
+private fun computeGraph(
+    curves: List<IndexedValue<GraphFunction>>,
+    active: Int,
+    editing: Int,
+    functions: List<GraphFunction>,
+    xMin: BigDecimal,
+    xMax: BigDecimal,
+    angleUnit: AngleUnit,
+): GraphComputation {
+    val list = curves.map { FunctionAnalysis.analyze(it.value.expression, xMin, xMax, angleUnit) }
+    val analysis = list.getOrNull(active)
+    val expression = functions.getOrNull(editing)?.expression.orEmpty()
+    val described = if (expression.isBlank() || analysis == null || analysis.samples.size < 3) {
+        null
+    } else {
+        FunctionProperties.describe(
+            expression = expression,
+            xMin = xMin,
+            xMax = xMax,
+            angleUnit = angleUnit,
+            samples = analysis.samples,
+            points = analysis.points,
+        )
+    }
+    return GraphComputation(list, described)
+}
+
+private fun evaluateAt(expression: String, x: BigDecimal, angleUnit: AngleUnit): BigDecimal? =
+    evaluateConstant(expression, angleUnit, mapOf("x" to x))
+
+private fun evaluateConstant(
+    expression: String,
+    angleUnit: AngleUnit,
+    variables: Map<String, BigDecimal> = emptyMap(),
+): BigDecimal? {
+    if (expression.isBlank()) return null
+    val value = try {
+        ExpressionEvaluator(expression, angleUnit, variables).evaluate()
+    } catch (_: CalcException) {
+        null
+    } catch (_: ArithmeticException) {
+        null
+    }
+    return value?.takeIf { it.abs() <= MAX_CURSOR_VALUE }
+}
+
+private val MAX_CURSOR_VALUE = BigDecimal("1E200")
+
+private fun queryText(value: BigDecimal): String =
+    value.setScale(6, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
 
 private fun format(value: BigDecimal): String {
     val text = value.stripTrailingZeros().toPlainString()
@@ -381,6 +646,8 @@ private fun PlotCanvas(
     colors: List<Color>,
     active: Int,
     selected: Int,
+    cursorX: BigDecimal?,
+    cursorY: BigDecimal?,
     xMin: BigDecimal,
     xMax: BigDecimal,
     yMin: BigDecimal,
@@ -480,8 +747,24 @@ private fun PlotCanvas(
                     if (!center.x.isFinite() || !center.y.isFinite()) return@forEachIndexed
                     drawCircle(ringColor, radius = 7f, center = center)
                     drawCircle(pointColor, radius = 4.5f, center = center)
-                    if (index == selected) {
+                    if (index == selected && cursorX == null) {
                         drawCircle(Color.White, radius = 10f, center = center, style = Stroke(width = 2f))
+                    }
+                }
+            }
+            // 光标：点按曲线或「求 y(x)」得到的 x 处画一条竖线并标出曲线上的点
+            val cursorColor = colors.getOrNull(active)
+            if (cursorX != null && cursorColor != null) {
+                val cx = px(cursorX.toDouble())
+                if (cx.isFinite() && cx >= 0f && cx <= w) {
+                    drawLine(cursorColor.copy(alpha = 0.55f), Offset(cx, top), Offset(cx, bottom), strokeWidth = 1.5f)
+                    val cyValue = cursorY?.toDouble()
+                    if (cyValue != null && cyValue.isFinite()) {
+                        val cy = py(cyValue)
+                        if (cy.isFinite() && cy >= top && cy <= bottom) {
+                            drawCircle(ringColor, radius = 8f, center = Offset(cx, cy))
+                            drawCircle(cursorColor, radius = 5.5f, center = Offset(cx, cy))
+                        }
                     }
                 }
             }

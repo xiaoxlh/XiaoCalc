@@ -33,7 +33,9 @@ object FunctionAnalysis {
 
     private const val MAX_BISECTION = 220
 
-    private val BISECTION_TOLERANCE = BigDecimal("1E-45")
+    // 二分收敛到 1E-20 的相对误差已远超显示所需（12 位有效数字）；原来 1E-45 在 BigDecimal
+    // 34 位精度下永远达不到，每个根/极值点都会白跑满 220 次二分——这是手表上分析一次要几秒的主因。
+    private val BISECTION_TOLERANCE = BigDecimal("1E-20")
 
     private val DERIVATIVE_STEP = BigDecimal("1E-20")
 
@@ -90,7 +92,8 @@ object FunctionAnalysis {
         }
     }
 
-    private fun evaluate(expression: String, x: BigDecimal, angleUnit: AngleUnit): BigDecimal? = try {
+    /** 求 f(x)；无定义或量级过大时返回 null（供查询 x→y 等复用） */
+    fun evaluate(expression: String, x: BigDecimal, angleUnit: AngleUnit): BigDecimal? = try {
         val value = ExpressionEvaluator(expression, angleUnit, mapOf(VARIABLE to x)).evaluate()
         if (value.abs() > MAGNITUDE_LIMIT) null else value
     } catch (_: CalcException) {
@@ -213,6 +216,7 @@ object FunctionAnalysis {
         if (flo.signum() * fhi.signum() >= 0) return null
         repeat(MAX_BISECTION) {
             val mid = Dec.div(Dec.add(lo, hi), Dec.of(2))
+            if (mid == lo || mid == hi) return verifyRoot(expression, mid, flo, fhi, angleUnit)
             val fm = evaluate(expression, mid, angleUnit) ?: return null
             if (fm.signum() == 0) return mid
             if (flo.signum() * fm.signum() < 0) hi = mid else lo = mid
@@ -246,6 +250,7 @@ object FunctionAnalysis {
         if (flo.signum() == 0) return lo
         repeat(MAX_BISECTION) {
             val mid = Dec.div(Dec.add(lo, hi), Dec.of(2))
+            if (mid == lo || mid == hi) return mid
             val fm = slope(expression, mid, angleUnit) ?: return mid
             if (fm.signum() == 0) return mid
             if (flo.signum() * fm.signum() < 0) hi = mid else lo = mid

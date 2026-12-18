@@ -29,6 +29,13 @@ class GraphState {
     var selected: Int by mutableStateOf(0)
         private set
 
+    /**
+     * 点按图表 / 「求 y(x)」选中的横坐标，与 [selected] 互斥。
+     * 为 null 表示图上没有光标，读数区显示 [selected] 对应的可标注点。
+     */
+    var cursorX: BigDecimal? by mutableStateOf(null)
+        private set
+
     /** false once the user pans or zooms; resetView() turns it back on */
     var autoFit: Boolean by mutableStateOf(true)
         private set
@@ -50,6 +57,7 @@ class GraphState {
     fun clear() {
         setExpression("")
         selected = 0
+        cursorX = null
     }
 
     fun setExpression(text: String) {
@@ -63,11 +71,13 @@ class GraphState {
         }
         editing = index
         selected = 0
+        cursorX = null
     }
 
     fun selectFunction(index: Int) {
         editing = index.coerceIn(0, functions.lastIndex)
         selected = 0
+        cursorX = null
     }
 
     fun addFunction(): Boolean {
@@ -78,6 +88,7 @@ class GraphState {
         }
         editing = functions.lastIndex
         selected = 0
+        cursorX = null
         return true
     }
 
@@ -90,6 +101,33 @@ class GraphState {
         functions = functions.toMutableList().also { it.removeAt(index) }
         editing = editing.coerceIn(0, functions.lastIndex)
         selected = 0
+        cursorX = null
+    }
+
+    /** 点中可标注点：高亮它，并收起点选的光标 */
+    fun selectPoint(index: Int) {
+        if (index < 0) return
+        selected = index
+        cursorX = null
+    }
+
+    /** 在图上放置 / 更新光标（由点按采样点或「求 y(x)」得到） */
+    fun setCursor(x: BigDecimal) {
+        cursorX = x
+        selected = 0
+    }
+
+    fun clearCursor() {
+        cursorX = null
+    }
+
+    /** 查询得到的 x 在视野外时，把视图平移到以它为中心，纵向按新窗口重新拟合 */
+    fun revealX(x: BigDecimal) {
+        if (x >= xMin && x <= xMax) return
+        val half = Dec.div(span, BigDecimal("2"))
+        xMin = Dec.sub(x, half)
+        xMax = Dec.add(x, half)
+        autoFit = true
     }
 
     fun panBy(xFraction: Float, yFraction: Float) {
@@ -140,16 +178,19 @@ class GraphState {
         yMax = BigDecimal("10")
         autoFit = true
         selected = 0
+        cursorX = null
     }
 
     fun selectNext(count: Int) {
         if (count <= 0) return
         selected = (selected + 1) % count
+        cursorX = null
     }
 
     fun selectPrevious(count: Int) {
         if (count <= 0) return
         selected = (selected - 1 + count) % count
+        cursorX = null
     }
 
     fun clampSelection(count: Int): Int = selected.coerceIn(0, (count - 1).coerceAtLeast(0))

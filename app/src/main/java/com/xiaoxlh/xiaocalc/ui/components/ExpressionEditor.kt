@@ -58,6 +58,8 @@ fun ExpressionEditor(
     onDone: (String) -> Unit,
     modifier: Modifier = Modifier,
     blurEnabled: Boolean = false,
+    /** false 时不提供 x 键（改为 %），用于只需要数值的输入，如「求 y(x)」 */
+    allowVariable: Boolean = true,
 ) {
     val haptics = rememberKeyHaptics(hapticsEnabled)
     var text by remember { mutableStateOf(initialText) }
@@ -114,7 +116,7 @@ fun ExpressionEditor(
                 Spacer(Modifier.height(scaled(4f)))
                 EditorTokenStrip(tokens = tokens, onInsert = ::insert)
                 Spacer(Modifier.height(scaled(4f)))
-                EditorKeypad(onInsert = ::insert, onBackspace = ::backspace)
+                EditorKeypad(onInsert = ::insert, onBackspace = ::backspace, allowVariable = allowVariable)
             }
         }
     }
@@ -283,9 +285,10 @@ private fun EditorTokenStrip(tokens: List<String>, onInsert: (String) -> Unit) {
 }
 
 @Composable
-private fun EditorKeypad(onInsert: (String) -> Unit, onBackspace: () -> Unit) {
+private fun EditorKeypad(onInsert: (String) -> Unit, onBackspace: () -> Unit, allowVariable: Boolean = true) {
+    val rows = if (allowVariable) KEYPAD_ROWS else KEYPAD_ROWS.map { row -> row.map { if (it == "x") "%" else it } }
     Column(verticalArrangement = Arrangement.spacedBy(scaled(KEY_GAP_DU))) {
-        for (row in KEYPAD_ROWS) {
+        for (row in rows) {
             Row(horizontalArrangement = Arrangement.spacedBy(scaled(KEY_GAP_DU))) {
                 for (label in row) {
                     when (label) {
@@ -332,12 +335,13 @@ private fun EditorKeypad(onInsert: (String) -> Unit, onBackspace: () -> Unit) {
                             content = MaterialTheme.colorScheme.onSecondaryContainer,
                             onClick = { onInsert("+") },
                         )
-                        "(" , ")", "x", "." -> EditorKey(
+                        "(", ")", "x", ".", "%" -> EditorKey(
                             label = label,
                             role = when (label) {
                                 "(" -> "左括号"
                                 ")" -> "右括号"
                                 "x" -> "未知数 x"
+                                "%" -> "百分号"
                                 else -> "小数点"
                             },
                             container = MaterialTheme.colorScheme.surfaceContainerHighest,

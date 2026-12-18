@@ -39,6 +39,7 @@ import com.xiaoxlh.xiaocalc.calc.ThemeColor
 import com.xiaoxlh.xiaocalc.calc.argbOf
 import com.xiaoxlh.xiaocalc.calc.UnitCategory
 import com.xiaoxlh.xiaocalc.calc.Units
+import java.math.BigDecimal
 import com.xiaoxlh.xiaocalc.calc.UnitConverterState
 import com.xiaoxlh.xiaocalc.data.RateSource
 import com.xiaoxlh.xiaocalc.design.XiaoCalcTheme
@@ -444,6 +445,33 @@ class WatchScreenshotTest {
         }
     }
 
+    @Test
+    fun graph_cursor() {
+        val state = graphState("x^2-2")
+        state.setCursor(BigDecimal("0.5"))
+        graphSnapshot("graph_cursor", state)
+    }
+
+    @Test
+    fun graph_cursor_revealed() {
+        // 输入窗口外的 x：视窗平移到该 x，值域按新窗口重新拟合
+        val state = graphState("x^2-2")
+        val x = BigDecimal("12.5")
+        state.setCursor(x)
+        state.revealX(x)
+        val samples = FunctionAnalysis.sample("x^2-2", state.xMin, state.xMax, AngleUnit.DEG)
+        val range = FunctionAnalysis.viewRange(samples)
+        state.fitY(range.first, range.second)
+        graphSnapshot("graph_cursor_revealed", state)
+    }
+
+    @Test
+    fun graph_undefined_cursor() {
+        val state = graphState("√(x)")
+        state.setCursor(BigDecimal("-1"))
+        graphSnapshot("graph_undefined_cursor", state)
+    }
+
     private class OfflineRateSource : RateSource {
         override fun fetch(base: String, quotes: List<String>): RateTable? = null
     }
@@ -567,6 +595,24 @@ private fun currencySnapshot(name: String, state: CurrencyState) = snapshot(name
                     placeholder = "输入含 x 的式子",
                     tokens = listOf("^", "√", "π", "e", "sin(", "cos(", "tan(", "ln(", "log("),
                     hapticsEnabled = false,
+                    onCancel = {},
+                    onDone = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun expression_editor_query() {
+        snapshot("expression_editor_query") {
+            Box(Modifier.fillMaxSize()) {
+                ExpressionEditor(
+                    title = "求 y(x)",
+                    initialText = "",
+                    placeholder = "输入 x，如 1.5 或 π/2",
+                    tokens = listOf("π", "e", "√", "^"),
+                    hapticsEnabled = false,
+                    allowVariable = false,
                     onCancel = {},
                     onDone = {},
                 )
