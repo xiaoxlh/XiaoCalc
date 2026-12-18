@@ -1,9 +1,7 @@
 package com.xiaoxlh.xiaocalc.design
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import com.xiaoxlh.xiaocalc.calc.ThemeColor
@@ -11,6 +9,11 @@ import com.xiaoxlh.xiaocalc.calc.ThemeSpec
 
 const val MAX_FONT_SCALE = 1.15f
 
+/**
+ * 全站唯一主题：Wear Material 3。
+ * 之前同时套了 phone Material3 与 Wear Material3 两套 MaterialTheme，
+ * 现在统一由 [WearTheme] 提供 ColorScheme / Typography / MotionScheme。
+ */
 @Composable
 fun XiaoCalcTheme(
     themeColor: ThemeColor = ThemeColor.RED,
@@ -28,13 +31,7 @@ fun XiaoCalcTheme(
         fontScale = density.fontScale.coerceIn(0.85f, MAX_FONT_SCALE),
     )
 
-    val scheme = remember(theme) { colorSchemeFor(theme) }
     CompositionLocalProvider(LocalDensity provides clamped) {
-        MaterialTheme(
-            colorScheme = scheme,
-            typography = XiaoCalcTypography,
-        ) {
-            WearTheme(theme, content)
-        }
+        WearTheme(theme, content)
     }
 }

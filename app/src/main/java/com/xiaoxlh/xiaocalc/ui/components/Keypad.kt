@@ -22,10 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -52,6 +52,7 @@ import com.xiaoxlh.xiaocalc.calc.KeypadPage
 import com.xiaoxlh.xiaocalc.calc.keypadFor
 import com.xiaoxlh.xiaocalc.design.Motion
 import com.xiaoxlh.xiaocalc.design.NumTextStyle
+import com.xiaoxlh.xiaocalc.design.surfaceContainerHighest
 
 @Composable
 fun Keypad(

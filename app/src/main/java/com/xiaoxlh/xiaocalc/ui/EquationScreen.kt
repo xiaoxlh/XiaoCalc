@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Icon
+import androidx.wear.compose.material3.Icon
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.graphicsLayer
@@ -25,11 +25,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,15 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,15 +57,18 @@ import com.xiaoxlh.xiaocalc.calc.EquationState
 import com.xiaoxlh.xiaocalc.calc.EquationSteps
 import com.xiaoxlh.xiaocalc.calc.LinearSystemSolver
 import com.xiaoxlh.xiaocalc.calc.SystemSolution
+import com.xiaoxlh.xiaocalc.design.Motion
 import com.xiaoxlh.xiaocalc.design.NumTextStyle
 import com.xiaoxlh.xiaocalc.ui.components.CalcKeyButton
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
+import com.xiaoxlh.xiaocalc.ui.components.ExpressionEditor
 import com.xiaoxlh.xiaocalc.ui.components.RotaryHandler
 import com.xiaoxlh.xiaocalc.ui.components.RotaryTarget
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
 import com.xiaoxlh.xiaocalc.ui.components.WatchIconButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchIcons
 import com.xiaoxlh.xiaocalc.ui.components.WatchVectorIcons
+import com.xiaoxlh.xiaocalc.ui.components.overlayBlur
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
 import com.xiaoxlh.xiaocalc.ui.components.rotaryTarget
 import java.math.BigDecimal
@@ -91,7 +84,6 @@ fun EquationScreen(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberKeyHaptics(hapticsEnabled)
-    val focusManager = LocalFocusManager.current
     val resultScroll = rememberScrollState()
 
     var outcome by remember {
@@ -104,12 +96,14 @@ fun EquationScreen(
         )
     }
     var stepsOpen by remember { mutableStateOf(false) }
+    // 内置键盘编辑器是否打开；打开时编辑的是 state.focused 指向的那个方程
+    var editorOpen by remember { mutableStateOf(false) }
 
     val zones = remember { equationZones() }
     val scope = rememberCoroutineScope()
 
     RotaryHandler(AppPage.EQUATION) { pixels ->
-        if (resultScroll.maxValue > 0) {
+        if (!editorOpen && resultScroll.maxValue > 0) {
             scope.launch { resultScroll.scrollBy(-pixels) }
         } else {
             haptics(false)
@@ -118,7 +112,6 @@ fun EquationScreen(
 
     fun solve() {
         haptics(true)
-        focusManager.clearFocus()
         val result = solveEquation(state.solverInput, state.mode, settings)
         stepsOpen = false
         outcome = result
@@ -127,7 +120,9 @@ fun EquationScreen(
 
     Box(modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .overlayBlur(active = editorOpen, enabled = settings.blurEnabled),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(scaled(zones.header.top)))
@@ -150,7 +145,11 @@ fun EquationScreen(
             InputFields(
                 state = state,
                 zone = zones.form,
-                hapticsEnabled = hapticsEnabled,
+                onEdit = { index ->
+                    haptics(false)
+                    state.focus(index)
+                    editorOpen = true
+                },
             )
             Spacer(Modifier.height(scaled(zones.symbols.top - zones.form.bottom)))
             SymbolStrip(
@@ -164,7 +163,7 @@ fun EquationScreen(
                 zone = zones.mode,
                 hapticsEnabled = hapticsEnabled,
                 onSelect = {
-                    focusManager.clearFocus()
+                    editorOpen = false
                     outcome = null
                     state.selectMode(it)
                 },
@@ -196,6 +195,36 @@ fun EquationScreen(
             )
             Spacer(Modifier.weight(1f))
         }
+        AnimatedVisibility(
+            visible = editorOpen,
+            enter = fadeIn(Motion.enter(Motion.DURATION_SHORT3)),
+            exit = fadeOut(Motion.exit(Motion.DURATION_SHORT2)),
+        ) {
+            val system = state.mode == EquationMode.SYSTEM
+            val index = state.focused.coerceIn(0, if (system) 1 else 0)
+            val current = if (system) state.systemTexts[index] else state.singleText
+            ExpressionEditor(
+                title = if (system) "编辑方程 ${index + 1}" else "编辑方程",
+                initialText = current,
+                placeholder = if (system) {
+                    if (index == 0) "如 2x+y=5" else "如 x-y=1"
+                } else {
+                    "如 x^2-3x+2=0"
+                },
+                tokens = if (system) EQUATION_TOKENS + "y" else EQUATION_TOKENS,
+                hapticsEnabled = hapticsEnabled,
+                onCancel = { editorOpen = false },
+                onDone = { text ->
+                    if (text != current) {
+                        outcome = null
+                        stepsOpen = false
+                    }
+                    state.setText(index, text)
+                    editorOpen = false
+                },
+                blurEnabled = settings.blurEnabled,
+            )
+        }
     }
 }
 
@@ -224,13 +253,14 @@ private fun equationZones(): EquationZones {
 
 private const val SOLVE_WIDTH_DU = 62f
 
+private val EQUATION_TOKENS = listOf("^", "√", "π", "e")
+
 @Composable
 private fun InputFields(
     state: EquationState,
     zone: Zone,
-    hapticsEnabled: Boolean,
+    onEdit: (Int) -> Unit,
 ) {
-    val focusManager = LocalFocusManager.current
     val system = state.mode == EquationMode.SYSTEM
     val fieldHeight = if (system) (zone.height - FIELD_GAP_DU) / 2f else 56f
     val texts = if (system) state.systemTexts else listOf(state.singleText)
@@ -251,10 +281,7 @@ private fun InputFields(
                     "如 x^2-3x+2=0"
                 },
                 heightDu = fieldHeight,
-                hapticsEnabled = hapticsEnabled,
-                onTextChange = { state.setText(index, it) },
-                onFocus = { state.focus(index) },
-                onDismiss = { focusManager.clearFocus() },
+                onClick = { onEdit(index) },
             )
         }
     }
@@ -265,20 +292,17 @@ private fun EquationField(
     text: String,
     placeholder: String,
     heightDu: Float,
-    hapticsEnabled: Boolean,
-    onTextChange: (String) -> Unit,
-    onFocus: () -> Unit,
-    onDismiss: () -> Unit,
+    onClick: () -> Unit,
 ) {
-    val focusRequester = remember { FocusRequester() }
-    val haptics = rememberKeyHaptics(hapticsEnabled)
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(scaled(heightDu))
             .clip(RoundedCornerShape(scaled(16f)))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        contentAlignment = Alignment.CenterStart,
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(role = Role.Button, onClickLabel = "编辑方程", onClick = onClick)
+            .padding(start = scaled(14f), end = scaled(10f)),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         if (text.isEmpty()) {
             Text(
@@ -287,32 +311,27 @@ private fun EquationField(
                 fontSize = scaledSp(17f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = scaled(14f)),
+                modifier = Modifier.weight(1f),
             )
-        }
-        BasicTextField(
-            value = text,
-            onValueChange = {
-                haptics(false)
-                onTextChange(it)
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = scaled(14f))
-                .focusRequester(focusRequester)
-                .onFocusChanged { if (it.isFocused) onFocus() },
-            textStyle = TextStyle(
+        } else {
+            Text(
+                text = text,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontSize = scaledSp(21f),
                 fontWeight = FontWeight.Medium,
-            ),
-            singleLine = true,
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Text,
-                imeAction = ImeAction.Done,
-            ),
-            onTextLayout = { },
+                style = NumTextStyle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Icon(
+            imageVector = WatchVectorIcons.Edit,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(start = scaled(6f))
+                .size(scaled(16f)),
         )
     }
 }

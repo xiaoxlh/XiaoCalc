@@ -1,6 +1,6 @@
 package com.xiaoxlh.xiaocalc.ui.components
 
-import androidx.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.xiaoxlh.xiaocalc.design.scrim
 
 fun Modifier.overlayBlur(active: Boolean, enabled: Boolean): Modifier =
     if (active && enabled) this.blur(radius = 24.dp) else this

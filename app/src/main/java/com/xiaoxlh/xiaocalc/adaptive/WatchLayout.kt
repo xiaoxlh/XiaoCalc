@@ -83,14 +83,17 @@ data class WatchLayout(
         private const val S_MARGIN = 16f
         private const val S_HEADER_TOP = 16f
         private const val S_HEADER_HEIGHT = 42f
+
+        // 方屏没有圆角约束：键盘和操作行铺满可用宽度（和内容区同宽），
+        // 省下来的横向空间还给纵向——键更高，底部只剩 12du 留白
         private const val S_DISPLAY_TOP = 62f
-        private const val S_DISPLAY_HEIGHT = 76f
-        private const val S_KEYPAD_TOP = 142f
-        private const val S_KEYPAD_HEIGHT = 176f
-        private const val S_ACTION_TOP = 322f
+        private const val S_DISPLAY_HEIGHT = 72f
+        private const val S_KEYPAD_TOP = 138f
+        private const val S_KEYPAD_HEIGHT = 188f
+        private const val S_ACTION_TOP = 330f
         private const val S_ACTION_HEIGHT = 42f
         private const val S_CONTENT_TOP = 62f
-        private const val S_CONTENT_HEIGHT = 280f
+        private const val S_CONTENT_HEIGHT = 310f
         private const val U2_DISPLAY_TOP = 68f
         private const val U2_DISPLAY_HEIGHT = 86f
         private const val U2_KEYPAD_TOP = 158f
@@ -109,9 +112,9 @@ data class WatchLayout(
         private const val U_ACTION_HEIGHT = 42f
         private const val SU_PICKER_TOP = 60f
         private const val SU_PICKER_HEIGHT = 44f
-        private const val SU_DISPLAY_TOP = 106f
-        private const val SU_DISPLAY_HEIGHT = 60f
-        private const val SU_KEYPAD_TOP = 168f
+        private const val SU_DISPLAY_TOP = 108f
+        private const val SU_DISPLAY_HEIGHT = 56f
+        private const val SU_KEYPAD_TOP = 166f
         private const val SU_KEYPAD_HEIGHT = 148f
         private const val SU_ACTION_TOP = 322f
         private const val SU_ACTION_HEIGHT = 42f
@@ -138,11 +141,7 @@ data class WatchLayout(
                 display = Zone(SU_DISPLAY_TOP, SU_DISPLAY_HEIGHT, available),
                 keypad = Zone(SU_KEYPAD_TOP, SU_KEYPAD_HEIGHT, available),
                 keyRows = squareKeyRows(SU_KEYPAD_TOP, SU_KEYPAD_HEIGHT, available),
-                actionRow = Zone(
-                    SU_ACTION_TOP,
-                    SU_ACTION_HEIGHT,
-                    squareGridWidth(SU_KEYPAD_HEIGHT, available),
-                ),
+                actionRow = Zone(SU_ACTION_TOP, SU_ACTION_HEIGHT, available),
                 content = Zone(S_CONTENT_TOP, S_CONTENT_HEIGHT, available),
             )
         }
@@ -166,11 +165,7 @@ data class WatchLayout(
                 display = Zone(SU2_DISPLAY_TOP, SU2_DISPLAY_HEIGHT, available),
                 keypad = Zone(SU2_KEYPAD_TOP, SU2_KEYPAD_HEIGHT, available),
                 keyRows = squareKeyRows(SU2_KEYPAD_TOP, SU2_KEYPAD_HEIGHT, available),
-                actionRow = Zone(
-                    SU_ACTION_TOP,
-                    SU_ACTION_HEIGHT,
-                    squareGridWidth(SU2_KEYPAD_HEIGHT, available),
-                ),
+                actionRow = Zone(SU_ACTION_TOP, SU_ACTION_HEIGHT, available),
                 content = Zone(S_CONTENT_TOP, S_CONTENT_HEIGHT, available),
             )
         }
@@ -194,11 +189,7 @@ data class WatchLayout(
                 display = Zone(S_DISPLAY_TOP, S_DISPLAY_HEIGHT, available),
                 keypad = Zone(S_KEYPAD_TOP, S_KEYPAD_HEIGHT, available),
                 keyRows = squareKeyRows(S_KEYPAD_TOP, S_KEYPAD_HEIGHT, available),
-                actionRow = Zone(
-                    S_ACTION_TOP,
-                    S_ACTION_HEIGHT,
-                    squareGridWidth(S_KEYPAD_HEIGHT, available),
-                ),
+                actionRow = Zone(S_ACTION_TOP, S_ACTION_HEIGHT, available),
                 content = Zone(S_CONTENT_TOP, S_CONTENT_HEIGHT, available),
             )
         }
@@ -206,17 +197,10 @@ data class WatchLayout(
             rowSpecs(top, height) { rowTop, rowBottom ->
                 Disc.chordInBand(rowTop, rowBottom) * KEY_BAND_SAFETY
             }
-        private const val S_MAX_KEY_ASPECT = 1.7f
-        private fun squareKeyRows(top: Float, height: Float, available: Float): List<KeyRow> {
-            val width = squareGridWidth(height, available)
-            return rowSpecs(top, height) { _, _ -> width }
-        }
-        private fun squareGridWidth(keypadHeight: Float, available: Float): Float {
-            val rowHeight = (keypadHeight - (ROWS - 1) * KEY_GAP) / ROWS
-            val widthByAspect = COLUMNS * rowHeight * S_MAX_KEY_ASPECT +
-                (COLUMNS - 1) * KEY_GAP
-            return minOf(available, widthByAspect)
-        }
+        /** 方屏没有圆形裁切，键盘直接铺满可用宽度，不再按宽高比收窄 */
+        private fun squareKeyRows(top: Float, height: Float, available: Float): List<KeyRow> =
+            rowSpecs(top, height) { _, _ -> available }
+
         private inline fun rowSpecs(
             top: Float,
             height: Float,

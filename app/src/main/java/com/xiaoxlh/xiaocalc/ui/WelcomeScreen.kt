@@ -28,8 +28,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,6 +60,7 @@ import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
 import com.xiaoxlh.xiaocalc.ui.components.WatchIconButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollIndicator
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
+import com.xiaoxlh.xiaocalc.design.surfaceContainerHighest
 
 private const val POLICY =
     "XiaoCalc 默认离线运行，不收集、不上传任何用户信息。\n\n" +

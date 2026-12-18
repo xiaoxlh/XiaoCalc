@@ -2,6 +2,9 @@ package com.xiaoxlh.xiaocalc.ui
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,12 +25,10 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,22 +40,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -73,8 +69,10 @@ import com.xiaoxlh.xiaocalc.calc.GraphState
 import com.xiaoxlh.xiaocalc.calc.NotablePoint
 import com.xiaoxlh.xiaocalc.calc.NumberFormatter
 import com.xiaoxlh.xiaocalc.calc.Sample
+import com.xiaoxlh.xiaocalc.design.Motion
 import com.xiaoxlh.xiaocalc.design.curveColors
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
+import com.xiaoxlh.xiaocalc.ui.components.ExpressionEditor
 import com.xiaoxlh.xiaocalc.ui.components.RotaryHandler
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
 import com.xiaoxlh.xiaocalc.ui.components.WatchIconButton
@@ -84,10 +82,12 @@ import com.xiaoxlh.xiaocalc.ui.components.discClip
 import com.xiaoxlh.xiaocalc.ui.components.overlayBlur
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
 import java.math.BigDecimal
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
+import com.xiaoxlh.xiaocalc.design.surfaceContainerHighest
 
 private val TRIG_ANY = listOf("sin", "cos", "tan")
 
@@ -127,11 +127,26 @@ fun GraphScreen(
 
     var sheetOpen by rememberSaveable { mutableStateOf(drawable.isEmpty()) }
 
-    var focusRow by remember { mutableStateOf(-1) }
+    // 内置键盘编辑器正在编辑的行；-1 表示没打开
+    var editingRow by remember { mutableStateOf(-1) }
 
-    val analyses = remember(curves.map { it.value.expression }, state.xMin, state.xMax, settings.angleUnit) {
+    val exprKey = curves.map { it.value.expression }
+
+    // 拖动/缩放时每一帧 xMin/xMax 都在变，而一次 analyze 要做 401 次 BigDecimal 求值
+    // 再加上零点/极值的二分求根——放在每一帧里就是"函数页很卡"的根源。
+    // 采样点自带 x 坐标，只要按新的视窗重新投影，旧采样画出来就是平滑的平移/缩放；
+    // 所以手势期间沿用上一份分析结果，停手 160ms 后再对新区间做一次完整分析。
+    var settled by remember { mutableStateOf(state.xMin to state.xMax) }
+    LaunchedEffect(state.xMin, state.xMax) {
+        val target = state.xMin to state.xMax
+        if (settled != target) {
+            delay(160)
+            settled = target
+        }
+    }
+    val analyses = remember(exprKey, settled, settings.angleUnit) {
         curves.map {
-            FunctionAnalysis.analyze(it.value.expression, state.xMin, state.xMax, settings.angleUnit)
+            FunctionAnalysis.analyze(it.value.expression, settled.first, settled.second, settings.angleUnit)
         }
     }
     val active = state.activeCurve
@@ -140,8 +155,7 @@ fun GraphScreen(
     val selectedIndex = state.clampSelection(points.size)
 
     // auto-fit only while the user has not taken over the view
-    val fittedY = FunctionAnalysis.viewRange(analyses.flatMap { it.samples })
-    val exprKey = curves.map { it.value.expression }
+    val fittedY = remember(analyses) { FunctionAnalysis.viewRange(analyses.flatMap { it.samples }) }
     LaunchedEffect(exprKey) {
         if (state.autoFit && exprKey.isNotEmpty()) state.fitY(fittedY.first, fittedY.second)
     }
@@ -233,12 +247,15 @@ fun GraphScreen(
             colors = colors,
             height = sheetHeight,
             open = sheetOpen,
-            focusRow = focusRow,
-            onFocused = { focusRow = -1 },
+            onEdit = { index ->
+                haptics(false)
+                state.selectFunction(index)
+                editingRow = index
+            },
             onAdd = {
                 if (state.addFunction()) {
                     haptics(true)
-                    focusRow = state.functions.lastIndex
+                    editingRow = state.functions.lastIndex
                 }
             },
             onReset = {
@@ -263,8 +280,32 @@ fun GraphScreen(
                 .align(Alignment.BottomCenter)
                 .padding(bottom = scaled(Disc.DESIGN - SHEET_BOTTOM_DU)),
         )
+        AnimatedVisibility(
+            visible = editingRow >= 0,
+            enter = fadeIn(Motion.enter(Motion.DURATION_SHORT3)),
+            exit = fadeOut(Motion.exit(Motion.DURATION_SHORT2)),
+        ) {
+            val index = editingRow.coerceIn(0, state.functions.lastIndex)
+            val current = state.functions.getOrNull(index)?.expression.orEmpty()
+            ExpressionEditor(
+                title = "编辑 ${curveLabel(index)}",
+                initialText = current,
+                placeholder = "输入含 x 的式子",
+                tokens = GRAPH_TOKENS,
+                hapticsEnabled = hapticsEnabled,
+                onCancel = { editingRow = -1 },
+                onDone = { text ->
+                    state.update(index, text)
+                    editingRow = -1
+                },
+                blurEnabled = settings.blurEnabled,
+            )
+        }
     }
 }
+
+private val GRAPH_TOKENS =
+    listOf("^", "√", "π", "e", "sin(", "cos(", "tan(", "ln(", "log(")
 
 @Composable
 private fun PointLine(
@@ -353,6 +394,14 @@ private fun PlotCanvas(
     val labelSize = scaledSp(10f)
     val measurer = rememberTextMeasurer()
 
+    // BigDecimal -> Double 只在分析结果变化时做一次，绘制路径里不再每帧转换 401×N 个点
+    val plots = remember(analyses) {
+        analyses.map { analysis ->
+            analysis.samples.map { it.x.toDouble() to it.y?.toDouble() } to
+                analysis.points.map { it.x.toDouble() to it.y.toDouble() }
+        }
+    }
+
     Canvas(modifier) {
         val w = size.width
         val h = size.height
@@ -395,20 +444,19 @@ private fun PlotCanvas(
             }
             drawLine(axisColor, Offset(0f, axisY), Offset(w, axisY), strokeWidth = 2f)
             drawLine(axisColor, Offset(axisX, top), Offset(axisX, bottom), strokeWidth = 2f)
-            analyses.forEachIndexed { index, analysis ->
+            plots.forEachIndexed { index, (samples, _) ->
                 val color = colors.getOrNull(index) ?: colors.last()
                 val path = Path()
                 var penDown = false
                 var lastY = 0f
                 val jumpLimit = plotH * 1.5f
-                for (sample in analysis.samples) {
-                    val y = sample.y
-                    if (y == null) {
+                for ((sampleX, sampleY) in samples) {
+                    if (sampleY == null) {
                         penDown = false
                         continue
                     }
-                    val vy = py(y.toDouble())
-                    val vx = px(sample.x.toDouble())
+                    val vy = py(sampleY)
+                    val vx = px(sampleX)
                     if (!vy.isFinite()) {
                         penDown = false
                         continue
@@ -424,11 +472,11 @@ private fun PlotCanvas(
                     style = Stroke(width = if (index == active) 4f else 2.5f),
                 )
             }
-            val points = analyses.getOrNull(active)?.points.orEmpty()
+            val pointPositions = plots.getOrNull(active)?.second.orEmpty()
             val pointColor = colors.getOrNull(active)
             if (pointColor != null) {
-                points.forEachIndexed { index, point ->
-                    val center = Offset(px(point.x.toDouble()), py(point.y.toDouble()))
+                pointPositions.forEachIndexed { index, (pointX, pointY) ->
+                    val center = Offset(px(pointX), py(pointY))
                     if (!center.x.isFinite() || !center.y.isFinite()) return@forEachIndexed
                     drawCircle(ringColor, radius = 7f, center = center)
                     drawCircle(pointColor, radius = 4.5f, center = center)
@@ -495,8 +543,7 @@ private fun GraphSheet(
     colors: List<Color>,
     height: Dp,
     open: Boolean,
-    focusRow: Int,
-    onFocused: () -> Unit,
+    onEdit: (Int) -> Unit,
     onAdd: () -> Unit,
     onReset: () -> Unit,
     onOpenChange: (Boolean) -> Unit,
@@ -529,7 +576,7 @@ private fun GraphSheet(
                 onReset = onReset,
                 hapticsEnabled = hapticsEnabled,
             )
-            FunctionList(state = state, colors = colors, focusRow = focusRow, onFocused = onFocused)
+            FunctionList(state = state, colors = colors, onEdit = onEdit)
         }
     }
 }
@@ -694,8 +741,7 @@ private fun SheetTool(
 private fun FunctionList(
     state: GraphState,
     colors: List<Color>,
-    focusRow: Int,
-    onFocused: () -> Unit,
+    onEdit: (Int) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -709,9 +755,8 @@ private fun FunctionList(
                 function = function,
                 color = colors.getOrNull(index) ?: MaterialTheme.colorScheme.onSurfaceVariant,
                 selected = index == state.editing,
-                autoFocus = index == focusRow,
-                onFocused = onFocused,
-                state = state,
+                onEdit = { onEdit(index) },
+                onRemove = { state.removeFunction(index) },
             )
         }
         Spacer(Modifier.height(scaled(8f)))
@@ -724,18 +769,9 @@ private fun FunctionRow(
     function: GraphFunction,
     color: Color,
     selected: Boolean,
-    autoFocus: Boolean,
-    onFocused: () -> Unit,
-    state: GraphState,
+    onEdit: () -> Unit,
+    onRemove: () -> Unit,
 ) {
-    val focusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(Unit) {
-        if (autoFocus) {
-            focusRequester.requestFocus()
-            onFocused()
-        }
-    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -754,34 +790,37 @@ private fun FunctionRow(
                 .background(if (function.isDrawable) color else MaterialTheme.colorScheme.outline),
         )
         Spacer(Modifier.width(scaled(8f)))
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (function.expression.isEmpty()) {
-                Text(
-                    text = "${curveLabel(index)} = 输入含 x 的式子",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = scaledSp(14f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            BasicTextField(
-                value = function.expression,
-                onValueChange = { state.update(index, it) },
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(scaled(10f)))
+                .clickable(role = Role.Button, onClickLabel = "编辑 ${curveLabel(index)}", onClick = onEdit),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = if (function.expression.isEmpty()) {
+                    "${curveLabel(index)} = 输入式子"
+                } else {
+                    "${curveLabel(index)} = ${function.expression}"
+                },
+                color = if (function.expression.isEmpty()) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                fontSize = scaledSp(if (function.expression.isEmpty()) 14f else 16f),
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                imageVector = WatchVectorIcons.Edit,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester)
-                    .onFocusChanged { if (it.isFocused) state.selectFunction(index) },
-                textStyle = TextStyle(
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = scaledSp(16f),
-                    fontWeight = FontWeight.Medium,
-                ),
-                singleLine = true,
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Text,
-                    imeAction = ImeAction.Done,
-                ),
+                    .padding(start = scaled(4f))
+                    .size(scaled(14f)),
             )
         }
         Spacer(Modifier.width(scaled(2f)))
@@ -789,7 +828,7 @@ private fun FunctionRow(
             modifier = Modifier
                 .size(scaled(28f))
                 .clip(CircleShape)
-                .clickable { state.removeFunction(index) },
+                .clickable(role = Role.Button, onClickLabel = "删除 ${curveLabel(index)}", onClick = onRemove),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

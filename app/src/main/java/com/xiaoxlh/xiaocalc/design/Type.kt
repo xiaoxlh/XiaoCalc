@@ -1,6 +1,5 @@
 package com.xiaoxlh.xiaocalc.design
 
-import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -8,6 +7,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import androidx.wear.compose.material3.Typography
 import com.xiaoxlh.xiaocalc.R
 
 // 整体上移一档：Regular 的位置直接给 Medium，正文在手表上更立得住，
@@ -32,23 +32,39 @@ private fun TextStyle.misans() = copy(
     letterSpacing = TextUnit.Unspecified,
 )
 
-val XiaoCalcTypography: Typography = with(Typography()) {
-    Typography(
-        displayLarge = displayLarge.misans(),
-        displayMedium = displayMedium.misans(),
-        displaySmall = displaySmall.misans(),
-        headlineLarge = headlineLarge.misans(),
-        headlineMedium = headlineMedium.misans(),
-        headlineSmall = headlineSmall.misans(),
-        titleLarge = titleLarge.misans(),
-        titleMedium = titleMedium.misans(),
-        titleSmall = titleSmall.misans(),
-        bodyLarge = bodyLarge.misans(),
-        bodyMedium = bodyMedium.misans(),
-        bodySmall = bodySmall.misans(),
-        labelLarge = labelLarge.misans(),
-        labelMedium = labelMedium.misans(),
-        labelSmall = labelSmall.misans(),
+private fun misansSlot(size: TextUnit, weight: FontWeight = FontWeight.Normal) = TextStyle(
+    fontFamily = XiaoCalcFontFamily,
+    fontWeight = weight,
+    fontSize = size,
+    lineHeight = TextUnit.Unspecified,
+    letterSpacing = TextUnit.Unspecified,
+)
+
+/**
+ * 全站只用 Wear M3 的 [Typography]（原先的 phone Material3 Typography 已移除）。
+ * 各槽位按原 phone 版字号 + MiSans 填好，保证默认文本观感不变；
+ * 现有的 Text 调用都显式给了字号，这里的槽位主要给 Wear 组件（Button/Card 等）兜底。
+ */
+val XiaoCalcTypography: Typography = Typography().let { base ->
+    base.copy(
+        displayLarge = misansSlot(57.sp),
+        displayMedium = misansSlot(45.sp),
+        displaySmall = misansSlot(36.sp),
+        titleLarge = misansSlot(22.sp),
+        titleMedium = misansSlot(16.sp, FontWeight.Medium),
+        titleSmall = misansSlot(14.sp, FontWeight.Medium),
+        bodyLarge = misansSlot(16.sp),
+        bodyMedium = misansSlot(14.sp),
+        bodySmall = misansSlot(12.sp),
+        bodyExtraSmall = misansSlot(11.sp),
+        labelLarge = misansSlot(14.sp, FontWeight.Medium),
+        labelMedium = misansSlot(12.sp, FontWeight.Medium),
+        labelSmall = misansSlot(11.sp, FontWeight.Medium),
+        numeralExtraLarge = misansSlot(57.sp),
+        numeralLarge = misansSlot(45.sp),
+        numeralMedium = misansSlot(36.sp),
+        numeralSmall = misansSlot(24.sp),
+        numeralExtraSmall = misansSlot(16.sp),
     )
 }
 

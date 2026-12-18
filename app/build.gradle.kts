@@ -35,8 +35,8 @@ android {
         applicationId = "com.xiaoxlh.xiaocalc"
         minSdk = 26
         targetSdk = 34
-        versionCode = 24
-        versionName = "2.0.4"
+        versionCode = 25
+        versionName = "2.0.5"
     }
 
     buildTypes {
@@ -101,8 +101,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.animation:animation")
-    implementation("androidx.compose.material3:material3")
-
+    // 只用 Wear Material 3（不再引入 phone Material3），主题/排版/按钮/开关/滑块/水波纹都走 wear 版
     implementation("androidx.compose.material:material-icons-core")
 
     implementation("androidx.wear.compose:compose-material3:1.6.2")

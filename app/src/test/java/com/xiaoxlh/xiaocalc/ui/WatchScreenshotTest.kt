@@ -44,6 +44,7 @@ import com.xiaoxlh.xiaocalc.data.RateSource
 import com.xiaoxlh.xiaocalc.design.XiaoCalcTheme
 import com.xiaoxlh.xiaocalc.ui.components.InsertArgumentDialog
 import com.xiaoxlh.xiaocalc.ui.components.InsertKind
+import com.xiaoxlh.xiaocalc.ui.components.ExpressionEditor
 import com.xiaoxlh.xiaocalc.ui.components.PickerOverlay
 import org.junit.Rule
 import org.junit.Test
@@ -537,5 +538,39 @@ private fun currencySnapshot(name: String, state: CurrencyState) = snapshot(name
             }
         }
         paparazzi.gif(view, "keypad_page_switch", 0L, 420L, 20)
+    }
+
+    @Test
+    fun expression_editor_equation() {
+        snapshot("expression_editor_equation") {
+            Box(Modifier.fillMaxSize()) {
+                ExpressionEditor(
+                    title = "编辑方程",
+                    initialText = "x^2-3x+2",
+                    placeholder = "如 x^2-3x+2=0",
+                    tokens = listOf("^", "√", "π", "e"),
+                    hapticsEnabled = false,
+                    onCancel = {},
+                    onDone = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun expression_editor_graph() {
+        snapshot("expression_editor_graph") {
+            Box(Modifier.fillMaxSize()) {
+                ExpressionEditor(
+                    title = "编辑 f(x₁)",
+                    initialText = "",
+                    placeholder = "输入含 x 的式子",
+                    tokens = listOf("^", "√", "π", "e", "sin(", "cos(", "tan(", "ln(", "log("),
+                    hapticsEnabled = false,
+                    onCancel = {},
+                    onDone = {},
+                )
+            }
+        }
     }
 }

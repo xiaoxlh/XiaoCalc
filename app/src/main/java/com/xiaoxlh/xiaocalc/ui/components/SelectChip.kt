@@ -1,7 +1,7 @@
 package com.xiaoxlh.xiaocalc.ui.components
 
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -9,6 +9,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import com.xiaoxlh.xiaocalc.adaptive.scaledSp
 import com.xiaoxlh.xiaocalc.calc.CalcKey
+import com.xiaoxlh.xiaocalc.design.surfaceContainerHighest
 
 enum class ChipEmphasis {
     PRIMARY,

@@ -17,9 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.xiaoxlh.xiaocalc.adaptive.scaled
 import com.xiaoxlh.xiaocalc.adaptive.scaledSp
 import com.xiaoxlh.xiaocalc.design.NumTextStyle
+import com.xiaoxlh.xiaocalc.design.surfaceContainerHighest
 
 /** 幂运算（填次数）与对数（填真数、底数）共用一个输入弹窗 */
 enum class InsertKind { POWER, LOG }
@@ -97,11 +97,9 @@ fun InsertArgumentDialog(
                     onClick = onCancel,
                 ),
         )
-        Surface(
+        CalcSurface(
             modifier = Modifier.width(scaled(PANEL_WIDTH_DU)),
             shape = RoundedCornerShape(scaled(26f)),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 3.dp,
             shadowElevation = 8.dp,
         ) {
             Column(

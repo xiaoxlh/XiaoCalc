@@ -21,9 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +63,7 @@ import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
 import com.xiaoxlh.xiaocalc.ui.components.rotaryTarget
 import kotlin.math.abs
 import kotlinx.coroutines.launch
+import com.xiaoxlh.xiaocalc.ui.components.CalcSurface
 
 @Composable
 fun CalculatorScreen(
@@ -280,13 +280,11 @@ private fun CalculatorMenu(
     topPadding: Dp,
     endPadding: Dp,
 ) {
-    Surface(
+    CalcSurface(
         modifier = Modifier
             .padding(top = topPadding, end = endPadding)
             .width(scaled(MENU_WIDTH_DU)),
         shape = RoundedCornerShape(scaled(24f)),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 3.dp,
         shadowElevation = 6.dp,
     ) {
         Column(Modifier.padding(vertical = scaled(6f))) {

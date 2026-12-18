@@ -34,9 +34,9 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -219,7 +219,7 @@ fun WatchIconButton(
             )
             .clickable(
                 interactionSource = interaction,
-                indication = androidx.compose.material3.ripple(),
+                indication = androidx.wear.compose.material3.ripple(),
                 enabled = enabled,
                 role = Role.Button,
                 onClickLabel = contentDescription,
@@ -232,6 +232,35 @@ fun WatchIconButton(
             contentDescription = contentDescription,
             tint = tint,
             modifier = Modifier.size(glyphSize),
+        )
+    }
+}
+
+/**
+ * 二级页返回键：圆屏上时钟被抬到 CLOCK_CENTER_Y，返回键要跟着往左下让一让；
+ * 方屏没有圆弧收边，直接贴在头部左侧即可。
+ */
+@Composable
+fun WatchBackButton(
+    onClick: () -> Unit,
+    contentDescription: String = "返回",
+    modifier: Modifier = Modifier,
+) {
+    val round = LocalWatchMetrics.current.round
+    Box(
+        modifier = if (round) {
+            Modifier.offset(x = scaled(-16f), y = scaled(20f))
+        } else {
+            Modifier
+        },
+    ) {
+        WatchIconButton(
+            onClick = onClick,
+            icon = WatchIcons.Back,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.onSurface,
+            pill = true,
+            modifier = modifier,
         )
     }
 }
@@ -253,7 +282,7 @@ fun WatchGlyphButton(
             .clip(CircleShape)
             .clickable(
                 interactionSource = interaction,
-                indication = androidx.compose.material3.ripple(),
+                indication = androidx.wear.compose.material3.ripple(),
                 role = Role.Button,
                 onClickLabel = contentDescription,
                 onClick = onClick,

@@ -18,9 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +50,7 @@ import com.xiaoxlh.xiaocalc.ui.components.PageTitle
 import com.xiaoxlh.xiaocalc.ui.components.RotaryScrollHandler
 import com.xiaoxlh.xiaocalc.ui.components.SectionLabel
 import com.xiaoxlh.xiaocalc.ui.components.SliderRow
+import com.xiaoxlh.xiaocalc.ui.components.WatchBackButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
 import com.xiaoxlh.xiaocalc.ui.components.WatchIconButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchIcons
@@ -85,18 +86,12 @@ fun ThemeScreen(
             scroll = scroll,
             modifier = Modifier.fillMaxSize(),
             leading = {
-                Box(Modifier.offset(x = scaled(-16f), y = scaled(20f))) {
-                    WatchIconButton(
-                        onClick = {
-                            haptics(false)
-                            onNavigate(AppPage.SETTINGS)
-                        },
-                        icon = WatchIcons.Back,
-                        contentDescription = "返回",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        pill = true,
-                    )
-                }
+                WatchBackButton(
+                    onClick = {
+                        haptics(false)
+                        onNavigate(AppPage.SETTINGS)
+                    },
+                )
             },
             center = { ClockText(time, scroll = scroll, zone = layout.header) },
             onViewportChanged = { viewport = it },

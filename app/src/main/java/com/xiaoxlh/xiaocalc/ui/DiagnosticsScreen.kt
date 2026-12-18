@@ -24,10 +24,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,6 +55,7 @@ import com.xiaoxlh.xiaocalc.design.Motion
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
 import com.xiaoxlh.xiaocalc.ui.components.PageTitle
 import com.xiaoxlh.xiaocalc.ui.components.RotaryScrollHandler
+import com.xiaoxlh.xiaocalc.ui.components.WatchBackButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
 import com.xiaoxlh.xiaocalc.ui.components.WatchIconButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchIcons
@@ -62,6 +63,7 @@ import com.xiaoxlh.xiaocalc.ui.components.WatchScrollIndicator
 import com.xiaoxlh.xiaocalc.ui.components.WatchVectorIcons
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
 import kotlinx.coroutines.delay
+import com.xiaoxlh.xiaocalc.design.surfaceContainerHighest
 
 @Composable
 fun DiagnosticsScreen(
@@ -95,15 +97,11 @@ fun DiagnosticsScreen(
             WatchHeader(
                 zone = layout.header,
                 leading = {
-                    WatchIconButton(
+                    WatchBackButton(
                         onClick = {
                             haptics(false)
                             onNavigate(AppPage.SETTINGS)
                         },
-                        icon = WatchIcons.Back,
-                        contentDescription = "返回",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        pill = true,
                     )
                 },
                 center = { ClockText(time, scroll = scroll, zone = layout.header) },

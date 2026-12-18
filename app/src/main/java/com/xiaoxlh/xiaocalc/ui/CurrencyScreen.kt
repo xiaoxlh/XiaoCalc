@@ -16,9 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,6 +68,8 @@ import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.xiaoxlh.xiaocalc.design.surfaceContainerHighest
+import com.xiaoxlh.xiaocalc.ui.components.CalcSurface
 
 private enum class CurrencyPicker { FROM, TO }
 
@@ -264,11 +265,9 @@ internal fun ConsentPanel(
             .background(overlayScrim(blurEnabled)),
         contentAlignment = Alignment.Center,
     ) {
-        Surface(
+        CalcSurface(
             modifier = Modifier.width(scaled(300f)),
             shape = RoundedCornerShape(scaled(26f)),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 3.dp,
             shadowElevation = 8.dp,
         ) {
             Column(
