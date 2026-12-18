@@ -210,7 +210,7 @@ private fun IntroStep(onNext: () -> Unit, pageLabel: String) {
             )
             Spacer(Modifier.height(scaled(4f)))
             Text(
-                text = "抬手即算\n简单好用",
+                text = "Start Calculating\non Your Wrist.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = scaledSp(17f),
                 fontWeight = FontWeight.Medium,
