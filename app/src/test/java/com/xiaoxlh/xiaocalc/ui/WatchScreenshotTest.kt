@@ -188,6 +188,46 @@ class WatchScreenshotTest {
         }
     }
 
+    /** 主题页底部：蓝 B 滑杆的说明「该页面自动保存」+ 恢复默认 */
+    @Test
+    fun theme_screen_custom_bottom() {
+        val controller = state()
+        controller.updateSettings { it.copy(customAccent = 0xFF2E7D32L) }
+        paparazzi.unsafeUpdateConfig(deviceConfig = roundWatch)
+        paparazzi.snapshot(name = "theme_custom_bottom") {
+            XiaoCalcTheme(theme = controller.settings.themeSpec()) {
+                WatchFrame(modifier = Modifier.fillMaxSize()) {
+                    ThemeScreen(
+                        controller = controller,
+                        time = "10:24",
+                        onNavigate = {},
+                        scroll = rememberScrollState(9999),
+                    )
+                }
+            }
+        }
+    }
+
+    /** 设置页「外观 · 主题色」行：自定义配色的行内说明「点击进入调整页面 >」 */
+    @Test
+    fun settings_theme_row() {
+        val controller = state()
+        controller.updateSettings { it.copy(customAccent = 0xFF2E7D32L) }
+        paparazzi.unsafeUpdateConfig(deviceConfig = roundWatch)
+        paparazzi.snapshot(name = "settings_theme_row") {
+            XiaoCalcTheme(theme = controller.settings.themeSpec()) {
+                WatchFrame(modifier = Modifier.fillMaxSize()) {
+                    SettingsScreen(
+                        controller = controller,
+                        time = "10:24",
+                        onNavigate = {},
+                        scroll = rememberScrollState(900),
+                    )
+                }
+            }
+        }
+    }
+
     @Test
     fun insert_power_dialog() {
         snapshot("insert_power") {

@@ -1,5 +1,6 @@
 package com.xiaoxlh.xiaocalc.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -56,10 +57,10 @@ fun SettingsScreen(
     time: String,
     onNavigate: (AppPage) -> Unit,
     modifier: Modifier = Modifier,
+    scroll: ScrollState = rememberScrollState(),
 ) {
     val layout = LocalWatchMetrics.current.layout
     val haptics = rememberKeyHaptics(controller.settings.haptics)
-    val scroll = rememberScrollState()
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     val settings = controller.settings
 
@@ -150,9 +151,9 @@ fun SettingsScreen(
                 ChoiceRow(
                     title = "主题色",
                     description = if (settings.customAccent != null) {
-                        "自定义 ${settings.themeSpec().label} · 点击调整"
+                        "自定义 ${settings.themeSpec().label} · 点击进入调整页面 >"
                     } else {
-                        "${settings.themeColor.label} · 点击调整"
+                        "${settings.themeColor.label} · 点击进入调整页面 >"
                     },
                     swatch = Color(settings.themeSpec().accent),
                     onClick = {

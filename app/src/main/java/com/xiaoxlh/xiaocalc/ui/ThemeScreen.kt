@@ -185,7 +185,7 @@ fun ThemeScreen(
                             apply(rgb.copy(b = next))
                         }
                     },
-                    description = "调整的是种子色，配色由它按 Material 规则生成；拖动即时生效并记住",
+                    description = "该页面自动保存",
                 )
                 Spacer(Modifier.height(scaled(10f)))
                 ResetRow(
