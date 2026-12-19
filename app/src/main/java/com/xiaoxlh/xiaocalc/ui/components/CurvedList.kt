@@ -17,16 +17,18 @@ import kotlin.math.abs
 const val CURVED_ITEM_MAX_WIDTH_DU = 336f
 
 /** 条目从屏幕中心往上下走多远（du）缩到最小。 */
-private const val CURVED_FADE_DISTANCE_DU = 128f
+private const val CURVED_FADE_DISTANCE_DU = 150f
 
-/** 屏幕上下边缘处的缩放比例：中间 1.0 → 边缘 0.8，和 Wear 滚动列表的缩放语气一致。 */
-private const val CURVED_MIN_SCALE = 0.8f
+/** 屏幕上下边缘处的缩放比例：中间 1.0 → 边缘 0.86。 */
+private const val CURVED_MIN_SCALE = 0.86f
 
 /**
  * 圆屏滚动页专用：条目离屏幕中心越远、整体等比缩得越小（中间最宽，上下收窄）。
  *
  * 用 graphicsLayer 缩放而不是真的改宽度：文字不会随滚动重排，滚动时也不触发重新测量。
  * 缩放同时作用于命中测试，触摸热区会跟着条目一起缩小。
+ * 缩放曲线用 smoothstep 缓入缓出：正中附近基本是满宽，靠近上下屏幕边缘才明显收窄，
+ * 避免相邻两条卡片一大一小显得跳。
  * 非圆屏不做任何处理。
  */
 @Composable
@@ -44,7 +46,8 @@ fun Modifier.curvedItem(): Modifier {
             val y = centerY.floatValue
             if (y >= 0f && fadePx > 0f) {
                 val t = (abs(y - screenCenterPx) / fadePx).coerceIn(0f, 1f)
-                val scale = 1f - (1f - CURVED_MIN_SCALE) * t
+                val eased = t * t * (3f - 2f * t)
+                val scale = 1f - (1f - CURVED_MIN_SCALE) * eased
                 scaleX = scale
                 scaleY = scale
             }

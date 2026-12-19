@@ -89,11 +89,11 @@ fun ThemeScreen(
                 Spacer(Modifier.height(scaled(8f)))
                 ThemePreview(spec = spec)
                 Spacer(Modifier.height(scaled(10f)))
-                SectionLabel("预设", Modifier.fillMaxWidth().curvedItem())
+                SectionLabel("预设", Modifier.fillMaxWidth())
                 Spacer(Modifier.height(scaled(8f)))
                 ThemeColor.entries.chunked(PRESET_COLUMNS).forEach { row ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().curvedItem(),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(
                             scaled(PRESET_GAP_DU),
                             Alignment.CenterHorizontally,
@@ -116,7 +116,7 @@ fun ThemeScreen(
                     Spacer(Modifier.height(scaled(8f)))
                 }
                 Spacer(Modifier.height(scaled(6f)))
-                SectionLabel("自定义", Modifier.fillMaxWidth().curvedItem())
+                SectionLabel("自定义", Modifier.fillMaxWidth())
                 Spacer(Modifier.height(scaled(6f)))
                 SliderRow(
                     title = "色相",

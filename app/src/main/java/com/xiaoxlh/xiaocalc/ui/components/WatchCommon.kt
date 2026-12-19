@@ -139,22 +139,23 @@ fun WatchScrollPage(
     onViewportChanged: (IntSize) -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val overlap = layout.content.top - layout.header.top
     val round = LocalWatchMetrics.current.round
+    // 滚动视口占满整屏（而不是只到 layout.content 的底边）：内容从 content.top 开始，
+    // 上下都直接滚到屏幕边缘，不再在内容区上下留出一截纯黑的裁切带；
+    // 顶部的时钟/标题栏由各自页面叠加在上层，滚动时内容从它们下面穿过。
     Box(modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = scaled(layout.header.top))
                 .width(
                     scaled(
                         if (round) CURVED_ITEM_MAX_WIDTH_DU else layout.content.maxWidth,
                     ),
                 )
-                .height(scaled(layout.content.height + overlap))
+                .fillMaxHeight()
                 .onSizeChanged(onViewportChanged)
                 .verticalScroll(scroll)
-                .padding(top = scaled(overlap)),
+                .padding(top = scaled(layout.content.top)),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             content()

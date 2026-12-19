@@ -61,8 +61,6 @@ import com.xiaoxlh.xiaocalc.ui.components.HintText
 import com.xiaoxlh.xiaocalc.ui.components.PageTitle
 import com.xiaoxlh.xiaocalc.ui.components.RotaryScrollHandler
 import com.xiaoxlh.xiaocalc.ui.components.curvedItem
-import com.xiaoxlh.xiaocalc.ui.components.WatchIconButton
-import com.xiaoxlh.xiaocalc.ui.components.WatchIcons
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollIndicator
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollPage
 import com.xiaoxlh.xiaocalc.ui.components.overlayBlur
@@ -122,25 +120,24 @@ fun HistoryScreen(
                 scroll = scroll,
                 modifier = Modifier.fillMaxSize(),
                 center = { ClockText(time, scroll = scroll, zone = layout.header) },
-                trailing = {
-                    if (entries.isNotEmpty()) {
-                        WatchIconButton(
-                            onClick = {
-                                haptics(false)
-                                // 既然准备清空全部，之前单条删除的「撤销」就作废了
-                                undo = null
-                                confirmOpen = true
-                            },
-                            icon = WatchIcons.Delete,
-                            contentDescription = "清空历史",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
                 onViewportChanged = { viewport = it },
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    PageTitle("历史记录")
+                    // 清空历史的入口放在标题右侧（强调色胶囊），不再占用页头图标位
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PageTitle("历史记录")
+                        if (entries.isNotEmpty()) {
+                            Spacer(Modifier.width(scaled(12f)))
+                            ClearHistoryButton(
+                                onClick = {
+                                    haptics(false)
+                                    // 既然准备清空全部，之前单条删除的「撤销」就作废了
+                                    undo = null
+                                    confirmOpen = true
+                                },
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(scaled(10f)))
                     if (entries.isEmpty()) {
                         Spacer(Modifier.height(scaled(20f)))
@@ -292,6 +289,38 @@ internal fun UndoPill(
             fontSize = scaledSp(16f),
             fontWeight = FontWeight.Bold,
             style = NumTextStyle,
+            maxLines = 1,
+        )
+    }
+}
+
+/** 标题右侧的「清空」胶囊按钮：强调色底 + onPrimary 文字，一眼能认出来是操作入口。 */
+@Composable
+private fun ClearHistoryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(percent = 50)
+    Box(
+        modifier = modifier
+            .height(scaled(32f))
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.primary)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = androidx.wear.compose.material3.ripple(),
+                role = Role.Button,
+                onClickLabel = "清空历史",
+                onClick = onClick,
+            )
+            .padding(horizontal = scaled(13f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "清空",
+            color = MaterialTheme.colorScheme.onPrimary,
+            fontSize = scaledSp(15f),
+            fontWeight = FontWeight.Bold,
             maxLines = 1,
         )
     }

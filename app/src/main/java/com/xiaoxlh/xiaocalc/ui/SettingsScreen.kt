@@ -75,7 +75,7 @@ fun SettingsScreen(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 PageTitle("设置")
                 Spacer(Modifier.height(scaled(12f)))
-                SectionLabel("计算规则", Modifier.fillMaxWidth().curvedItem())
+                SectionLabel("计算规则", Modifier.fillMaxWidth())
                 Spacer(Modifier.height(scaled(6f)))
                 SettingRow(
                     title = "保留平方根",
@@ -93,7 +93,7 @@ fun SettingsScreen(
                     modifier = Modifier.curvedItem(),
                 )
                 Spacer(Modifier.height(scaled(14f)))
-                SectionLabel("显示与反馈", Modifier.fillMaxWidth().curvedItem())
+                SectionLabel("显示与反馈", Modifier.fillMaxWidth())
                 Spacer(Modifier.height(scaled(6f)))
                 SliderRow(
                     title = "小数位数",
@@ -145,7 +145,7 @@ fun SettingsScreen(
                     modifier = Modifier.curvedItem(),
                 )
                 Spacer(Modifier.height(scaled(14f)))
-                SectionLabel("外观", Modifier.fillMaxWidth().curvedItem())
+                SectionLabel("外观", Modifier.fillMaxWidth())
                 Spacer(Modifier.height(scaled(6f)))
                 ChoiceRow(
                     title = "主题色",
@@ -162,7 +162,7 @@ fun SettingsScreen(
                     modifier = Modifier.curvedItem(),
                 )
                 Spacer(Modifier.height(scaled(14f)))
-                SectionLabel("网络", Modifier.fillMaxWidth().curvedItem())
+                SectionLabel("网络", Modifier.fillMaxWidth())
                 Spacer(Modifier.height(scaled(6f)))
                 SettingRow(
                     title = "联网获取汇率",
@@ -178,7 +178,7 @@ fun SettingsScreen(
                     modifier = Modifier.curvedItem(),
                 )
                 Spacer(Modifier.height(scaled(16f)))
-                SectionLabel("关于", Modifier.fillMaxWidth().curvedItem())
+                SectionLabel("关于", Modifier.fillMaxWidth())
                 Spacer(Modifier.height(scaled(8f)))
                 AboutLine("XiaoCalc 小计算  ${BuildConfig.VERSION_NAME}")
                 Spacer(Modifier.height(scaled(4f)))
@@ -188,7 +188,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(scaled(4f)))
                 AboutLine("© Xiaoxiao 2026")
                 Spacer(Modifier.height(scaled(16f)))
-                SectionLabel("反馈与交流", Modifier.fillMaxWidth().curvedItem())
+                SectionLabel("反馈与交流", Modifier.fillMaxWidth())
                 Spacer(Modifier.height(scaled(8f)))
                 AboutLine("QQ 群：在 QQ 中搜索 1135630350 加入「体验报告」群聊")
                 Spacer(Modifier.height(scaled(4f)))
