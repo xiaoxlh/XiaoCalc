@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -50,8 +51,10 @@ import com.xiaoxlh.xiaocalc.ui.components.CalcDisplay
 import com.xiaoxlh.xiaocalc.ui.components.CalcKeyButton
 import com.xiaoxlh.xiaocalc.ui.components.ChipEmphasis
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
+import com.xiaoxlh.xiaocalc.ui.components.DisplayTag
 import com.xiaoxlh.xiaocalc.ui.components.KEYPAD_ICON_OVERRIDES
 import com.xiaoxlh.xiaocalc.ui.components.Keypad
+import com.xiaoxlh.xiaocalc.ui.components.PageTitle
 import com.xiaoxlh.xiaocalc.ui.components.PickerOverlay
 import com.xiaoxlh.xiaocalc.ui.components.RotaryHandler
 import com.xiaoxlh.xiaocalc.ui.components.SelectChip
@@ -103,7 +106,7 @@ fun CurrencyScreen(
         val fetched = withContext(Dispatchers.IO) {
             source.fetch(Currencies.BASE, Currencies.quoteCodes)
         }
-        state.applyResult(fetched, "没取到汇率，请检查网络")
+        state.applyResult(fetched, "网络错误")
     }
 
     LaunchedEffect(Unit) {
@@ -138,7 +141,15 @@ fun CurrencyScreen(
                 ?: (state.status as? RateStatus.Failed)?.reason
             val rowHeight = layout.display.height / 2f
             val chipHeight = rowHeight - WatchLayout.DISPLAY_CHIP_INSET
-            Spacer(Modifier.height(scaled(layout.display.top - layout.header.bottom)))
+            // 标题占顶栏与读数区之间的空档（units 布局已为此预留 ~30du）
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(scaled(layout.display.top - layout.header.bottom)),
+                contentAlignment = Alignment.Center,
+            ) {
+                PageTitle("汇率换算", fontSizeDu = 24f)
+            }
             CalcDisplay(
                 expression = state.input,
                 result = converted ?: if (errorText == null) hintText(state) else "",
@@ -150,28 +161,36 @@ fun CurrencyScreen(
                 expressionRowDu = rowHeight,
                 expressionMaxFontDu = 24f,
                 expressionLeading = {
-                    CurrencyChip(
-                        code = state.from.code,
-                        description = "起算货币，${state.from.display}",
-                        heightDu = chipHeight,
-                        hapticsEnabled = hapticsEnabled,
-                        onClick = {
-                            picker = CurrencyPicker.FROM
-                            pickerOpen = true
-                        },
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        DisplayTag("起算")
+                        Spacer(Modifier.width(scaled(4f)))
+                        CurrencyChip(
+                            code = state.from.code,
+                            description = "起算货币，${state.from.display}",
+                            heightDu = chipHeight,
+                            hapticsEnabled = hapticsEnabled,
+                            onClick = {
+                                picker = CurrencyPicker.FROM
+                                pickerOpen = true
+                            },
+                        )
+                    }
                 },
                 resultLeading = {
-                    CurrencyChip(
-                        code = state.to.code,
-                        description = "目标货币，${state.to.display}",
-                        heightDu = chipHeight,
-                        hapticsEnabled = hapticsEnabled,
-                        onClick = {
-                            picker = CurrencyPicker.TO
-                            pickerOpen = true
-                        },
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        DisplayTag("结果")
+                        Spacer(Modifier.width(scaled(4f)))
+                        CurrencyChip(
+                            code = state.to.code,
+                            description = "目标货币，${state.to.display}",
+                            heightDu = chipHeight,
+                            hapticsEnabled = hapticsEnabled,
+                            onClick = {
+                                picker = CurrencyPicker.TO
+                                pickerOpen = true
+                            },
+                        )
+                    }
                 },
             )
             Spacer(Modifier.height(scaled(layout.keypad.top - layout.display.bottom)))

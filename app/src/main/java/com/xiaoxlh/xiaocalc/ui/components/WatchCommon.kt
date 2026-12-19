@@ -365,12 +365,12 @@ private val CLOCK_HIDE_DISTANCE = 24.dp
 private val CLOCK_LIFT = 10.dp
 
 @Composable
-fun PageTitle(text: String, modifier: Modifier = Modifier) {
+fun PageTitle(text: String, modifier: Modifier = Modifier, fontSizeDu: Float = 30f) {
     Text(
         text = text,
         modifier = modifier,
         color = MaterialTheme.colorScheme.onBackground,
-        fontSize = scaledSp(30f),
+        fontSize = scaledSp(fontSizeDu),
         fontWeight = FontWeight.Bold,
         maxLines = 1,
     )
@@ -394,5 +394,18 @@ fun HintText(text: String, modifier: Modifier = Modifier, color: Color? = null) 
         fontSize = scaledSp(20f),
         fontWeight = FontWeight.Medium,
         maxLines = 2,
+    )
+}
+
+/** 读数区行首的小标签（起算 / 结果），贴在数值胶囊左侧，不占一整行高度。 */
+@Composable
+fun DisplayTag(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontSize = scaledSp(11f),
+        fontWeight = FontWeight.Medium,
+        maxLines = 1,
     )
 }

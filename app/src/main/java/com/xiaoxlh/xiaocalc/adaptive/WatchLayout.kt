@@ -68,7 +68,7 @@ data class WatchLayout(
         /** 键盘行比其它分区更贴近弦长：按键越大越好按，0.98 仍留 1% 余量 */
         private const val KEY_BAND_SAFETY = 0.98f
         const val DISPLAY_CHIP_WIDTH = 74f
-        const val DISPLAY_CHIP_INSET = 8f
+        const val DISPLAY_CHIP_INSET = 5f
         const val DISPLAY_CHIP_GAP = 7f
         private const val R_HEADER_TOP = 16f
         private const val R_HEADER_HEIGHT = 40f
@@ -94,13 +94,14 @@ data class WatchLayout(
         private const val S_ACTION_HEIGHT = 42f
         private const val S_CONTENT_TOP = 62f
         private const val S_CONTENT_HEIGHT = 310f
-        private const val U2_DISPLAY_TOP = 68f
-        private const val U2_DISPLAY_HEIGHT = 86f
-        private const val U2_KEYPAD_TOP = 158f
-        private const val U2_KEYPAD_HEIGHT = 148f
-        private const val SU2_DISPLAY_TOP = 70f
-        private const val SU2_DISPLAY_HEIGHT = 86f
-        private const val SU2_KEYPAD_TOP = 160f
+        // 单位 / 货币页多了一行页标题，数字区压到 70、键盘让出一点高度
+        private const val U2_DISPLAY_TOP = 86f
+        private const val U2_DISPLAY_HEIGHT = 72f
+        private const val U2_KEYPAD_TOP = 162f
+        private const val U2_KEYPAD_HEIGHT = 144f
+        private const val SU2_DISPLAY_TOP = 88f
+        private const val SU2_DISPLAY_HEIGHT = 72f
+        private const val SU2_KEYPAD_TOP = 162f
         private const val SU2_KEYPAD_HEIGHT = 148f
         private const val U_PICKER_TOP = 58f
         private const val U_PICKER_HEIGHT = 44f

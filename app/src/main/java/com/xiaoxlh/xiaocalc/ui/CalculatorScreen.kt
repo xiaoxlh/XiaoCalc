@@ -316,13 +316,13 @@ private const val ROTARY_STEP_PIXELS = 14f
 fun errorText(error: CalcError): String = when (error) {
     CalcError.EMPTY -> ""
     CalcError.TOO_LONG -> "表达式过长"
-    CalcError.BAD_CHARACTER -> "无法识别的符号"
-    CalcError.UNEXPECTED_TOKEN -> "算式顺序有误"
+    CalcError.BAD_CHARACTER -> "存在非法符号"
+    CalcError.UNEXPECTED_TOKEN -> "表达式顺序错误"
     CalcError.MISSING_OPERAND -> "缺少数字"
-    CalcError.UNMATCHED_PAREN -> "括号不匹配"
+    CalcError.UNMATCHED_PAREN -> "括号未闭合"
     CalcError.UNKNOWN_FUNCTION -> "未知函数"
-    CalcError.DIVIDE_BY_ZERO -> "不能除以 0"
-    CalcError.NEGATIVE_SQRT -> "负数不能开平方"
+    CalcError.DIVIDE_BY_ZERO -> "表达式无意义"
+    CalcError.NEGATIVE_SQRT -> "表达式无意义"
     CalcError.FACTORIAL_DOMAIN -> "阶乘仅支持 0-170 的整数"
     CalcError.NOT_FINITE -> "结果超出范围"
 }

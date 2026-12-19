@@ -63,12 +63,13 @@ import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
 import com.xiaoxlh.xiaocalc.design.surfaceContainerHighest
 
 private const val POLICY =
-    "XiaoCalc 默认离线运行，不收集、不上传任何用户信息。\n\n" +
-        "本应用仅有一项联网功能：货币汇率。该功能须经您在货币页明确授权后启用，" +
-        "请求仅包含货币代码，可随时在设置中撤销。\n\n" +
-        "授权后，当本地缓存并非当日汇率时，打开货币页会自动更新一次；同一日内不重复请求。\n\n" +
-        "请遵守所在地法律法规，勿将本应用用于精密计算或其他要求高可靠性的场景；" +
-        "由此产生的后果由使用者自行承担。\n\n" +
+    "本应用除部分特定功能外完全离线运行，不收集、不上传任何用户信息。\n\n" +
+        "仅有的一项联网功能为汇率换算，该功能须经您授权后启用，可在设置中撤销。" +
+        "授权后，当本地缓存并非当日汇率时，打开汇率换算页将自动更新一次。\n\n" +
+        "请遵守所在地法律法规，切勿将本应用用于精密计算或其他要求高可靠性的场景；" +
+        "由此产生的后果由使用者自行承担。对于产生的数学符号，不具有任何学术参考价值，" +
+        "不作为任何理学断言，且我们不对准确性负责。\n\n" +
+        "用户可随时停止使用应用，开发者将不定期提供软件更新，请至分发渠道下载或自行从源码构建。" +
         "继续使用即表示您已阅读并同意上述条款。"
 
 private const val STEP_COUNT = 2
@@ -238,7 +239,7 @@ private fun PolicyStep(
     pageLabel: String,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        PageTitle("用户政策")
+        PageTitle("用户协议与义务告知", fontSizeDu = 24f)
         Spacer(Modifier.height(scaled(8f)))
         Box(
             modifier = Modifier
@@ -282,7 +283,7 @@ private fun StepFooter(
             WatchIconButton(
                 onClick = onClick,
                 icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = if (enabled) "下一步" else "请先读完政策",
+                contentDescription = if (enabled) "下一步" else "请完整阅读",
                 touchSize = scaled(56f),
                 glyphSize = scaled(26f),
                 container = if (enabled) {

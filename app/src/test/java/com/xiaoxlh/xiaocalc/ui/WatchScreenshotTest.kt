@@ -726,7 +726,7 @@ private fun currencySnapshot(name: String, state: CurrencyState) = snapshot(name
                 ExpressionEditor(
                     title = "编辑 f(x₁)",
                     initialText = "",
-                    placeholder = "输入含 x 的式子",
+                    placeholder = "输入含x的表达式",
                     tokens = listOf("^", "√", "π", "e", "sin(", "cos(", "tan(", "ln(", "log("),
                     hapticsEnabled = false,
                     onCancel = {},

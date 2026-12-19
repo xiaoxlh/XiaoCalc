@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.wear.compose.material3.Icon
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,8 +64,10 @@ import com.xiaoxlh.xiaocalc.design.NumTextStyle
 import com.xiaoxlh.xiaocalc.ui.components.CalcKeyButton
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
 import com.xiaoxlh.xiaocalc.ui.components.ExpressionEditor
+import com.xiaoxlh.xiaocalc.ui.components.PageTitle
 import com.xiaoxlh.xiaocalc.ui.components.RotaryHandler
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
+import com.xiaoxlh.xiaocalc.ui.components.WatchIcons
 import com.xiaoxlh.xiaocalc.ui.components.WatchVectorIcons
 import com.xiaoxlh.xiaocalc.ui.components.overlayBlur
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
@@ -126,7 +130,16 @@ fun EquationScreen(
                 zone = zones.header,
                 center = { ClockText(time, zone = zones.header, pill = false) },
             )
-            Spacer(Modifier.height(scaled(zones.form.top - zones.header.bottom)))
+            Spacer(Modifier.height(scaled(zones.title.top - zones.header.bottom)))
+            Box(
+                modifier = Modifier
+                    .width(scaled(zones.title.maxWidth))
+                    .height(scaled(zones.title.height)),
+                contentAlignment = Alignment.Center,
+            ) {
+                PageTitle("方程求解")
+            }
+            Spacer(Modifier.height(scaled(zones.form.top - zones.title.bottom)))
             InputFields(
                 state = state,
                 zone = zones.form,
@@ -143,31 +156,35 @@ fun EquationScreen(
                 onInsert = { state.insert(it) },
             )
             Spacer(Modifier.height(scaled(zones.mode.top - zones.symbols.bottom)))
-            ModeSwitch(
-                mode = state.mode,
-                zone = zones.mode,
-                hapticsEnabled = hapticsEnabled,
-                onSelect = {
-                    editorOpen = false
-                    outcome = null
-                    state.selectMode(it)
-                },
-            )
-            Spacer(Modifier.height(scaled(zones.solve.top - zones.mode.bottom)))
-            Box(
+            // 一元 / 二元 segmented 与「求解」按钮同一行：左 2/3 切换模式，右 1/3 主按钮求解
+            Row(
                 modifier = Modifier
                     .width(scaled(zones.solve.maxWidth))
                     .height(scaled(zones.solve.height)),
-                contentAlignment = Alignment.CenterEnd,
+                horizontalArrangement = Arrangement.spacedBy(scaled(WatchLayout.KEY_GAP)),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                ModeSwitch(
+                    mode = state.mode,
+                    widthDu = (zones.solve.maxWidth - WatchLayout.KEY_GAP) * (2f / 3f),
+                    heightDu = zones.solve.height,
+                    hapticsEnabled = hapticsEnabled,
+                    onSelect = {
+                        editorOpen = false
+                        outcome = null
+                        state.selectMode(it)
+                    },
+                    modifier = Modifier.weight(2f),
+                )
                 CalcKeyButton(
                     key = CalcKey.Equals,
-                    widthDu = SOLVE_WIDTH_DU,
+                    widthDu = (zones.solve.maxWidth - WatchLayout.KEY_GAP) * (1f / 3f),
                     heightDu = zones.solve.height,
                     hapticsEnabled = hapticsEnabled,
                     onKey = { solve() },
                     icon = WatchVectorIcons.ArrowForward,
                     description = "求解",
+                    modifier = Modifier.weight(1f),
                 )
             }
             Spacer(Modifier.height(scaled(zones.result.top - zones.solve.bottom)))
@@ -215,6 +232,7 @@ fun EquationScreen(
 
 private data class EquationZones(
     val header: Zone,
+    val title: Zone,
     val form: Zone,
     val symbols: Zone,
     val mode: Zone,
@@ -228,15 +246,14 @@ private fun equationZones(): EquationZones {
 
     return EquationZones(
         header = zone(16f, 40f),
-        form = zone(62f, 86f),
-        symbols = zone(154f, 30f),
-        mode = zone(190f, 38f),
-        solve = zone(234f, 40f),
-        result = zone(280f, 72f),
+        title = zone(58f, 36f),
+        form = zone(98f, 86f),
+        symbols = zone(190f, 30f),
+        mode = zone(226f, 42f),
+        solve = zone(226f, 42f),
+        result = zone(274f, 78f),
     )
 }
-
-private const val SOLVE_WIDTH_DU = 62f
 
 private val EQUATION_TOKENS = listOf("^", "√", "π", "e")
 
@@ -372,45 +389,32 @@ private fun SymbolStrip(
 @Composable
 private fun ModeSwitch(
     mode: EquationMode,
-    zone: Zone,
+    widthDu: Float,
+    heightDu: Float,
     hapticsEnabled: Boolean,
     onSelect: (EquationMode) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val gap = WatchLayout.KEY_GAP
-    val free = zone.maxWidth - gap
-    val progress by animateFloatAsState(
-        targetValue = if (mode == EquationMode.SYSTEM) 1f else 0f,
-        animationSpec = com.xiaoxlh.xiaocalc.design.Motion.standard(
-            com.xiaoxlh.xiaocalc.design.Motion.DURATION_MEDIUM1,
-        ),
-        label = "modeSplit",
-    )
-
-    val singleWidth = free * (0.56f - 0.10f * progress)
-    val systemWidth = free * (0.44f + 0.10f * progress)
-
-    Row(
-        modifier = Modifier
-            .width(scaled(zone.maxWidth))
-            .height(scaled(zone.height)),
-        horizontalArrangement = Arrangement.spacedBy(scaled(gap)),
+    // tonal segmented：surfaceContainerHigh 轨道，选中段用 secondaryContainer + 勾选
+    Box(
+        modifier = modifier
+            .width(scaled(widthDu))
+            .height(scaled(heightDu))
+            .clip(RoundedCornerShape(percent = 50))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(scaled(3f)),
     ) {
-        ModeSlot(
-            label = EquationMode.SINGLE.label,
-            selected = mode == EquationMode.SINGLE,
-            widthDu = singleWidth,
-            heightDu = zone.height,
-            hapticsEnabled = hapticsEnabled,
-            onClick = { onSelect(EquationMode.SINGLE) },
-        )
-        ModeSlot(
-            label = EquationMode.SYSTEM.label,
-            selected = mode == EquationMode.SYSTEM,
-            widthDu = systemWidth,
-            heightDu = zone.height,
-            hapticsEnabled = hapticsEnabled,
-            onClick = { onSelect(EquationMode.SYSTEM) },
-        )
+        Row(modifier = Modifier.fillMaxSize()) {
+            EquationMode.entries.forEach { entry ->
+                ModeSlot(
+                    label = entry.label,
+                    selected = mode == entry,
+                    hapticsEnabled = hapticsEnabled,
+                    onClick = { onSelect(entry) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
     }
 }
 
@@ -418,37 +422,52 @@ private fun ModeSwitch(
 private fun ModeSlot(
     label: String,
     selected: Boolean,
-    widthDu: Float,
-    heightDu: Float,
     hapticsEnabled: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val haptics = rememberKeyHaptics(hapticsEnabled)
-    CalcKeyButton(
-        key = CalcKey.PageMain,
-        widthDu = widthDu,
-        heightDu = heightDu,
-        hapticsEnabled = hapticsEnabled,
-        onKey = {
-            haptics(false)
-            onClick()
-        },
-        glyphOverride = label,
-        description = label,
-        fontSizeOverride = scaledSp(if (selected) 21f else 18f),
-        fontWeightOverride = if (selected) FontWeight.Bold else FontWeight.Medium,
-        shape = RoundedCornerShape(percent = 30),
-        containerOverride = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.surfaceContainer
-        },
-        contentOverride = if (selected) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-    )
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(percent = 50))
+            .background(
+                if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+            )
+            .clickable(
+                role = Role.Tab,
+                onClickLabel = label,
+                onClick = {
+                    haptics(false)
+                    onClick()
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (selected) {
+                Icon(
+                    imageVector = WatchIcons.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier
+                        .padding(end = scaled(2f))
+                        .size(scaled(14f)),
+                )
+            }
+            Text(
+                text = label,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                fontSize = scaledSp(if (selected) 19f else 18f),
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1,
+            )
+        }
+    }
 }
 
 @Composable
@@ -468,7 +487,7 @@ private fun ResultArea(
     ) {
         if (outcome == null) {
             Text(
-                text = "输入方程后按右边的箭头",
+                text = "点击「→」以继续",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = scaledSp(16f),
                 textAlign = TextAlign.Center,
@@ -576,7 +595,7 @@ private fun solveEquation(
     settings: CalcSettings,
 ): EquationOutcome {
     if (input.isBlank()) {
-        return EquationOutcome("", "先输入一个方程")
+        return EquationOutcome("", "尚未输入方程")
     }
     return when (mode) {
         EquationMode.SINGLE -> when (

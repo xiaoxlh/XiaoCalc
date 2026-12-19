@@ -79,6 +79,7 @@ import com.xiaoxlh.xiaocalc.design.Motion
 import com.xiaoxlh.xiaocalc.design.curveColors
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
 import com.xiaoxlh.xiaocalc.ui.components.ExpressionEditor
+import com.xiaoxlh.xiaocalc.ui.components.PageTitle
 import com.xiaoxlh.xiaocalc.ui.components.RotaryHandler
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
 import com.xiaoxlh.xiaocalc.ui.components.WatchVectorIcons
@@ -107,7 +108,9 @@ private const val SHEET_BOTTOM_DU = 348f
 private val SHEET_WIDTH_DU =
     Disc.chordInBand(SHEET_BOTTOM_DU - SHEET_EXPANDED_DU, SHEET_BOTTOM_DU) * 0.98f
 
-private const val PLOT_TOP_DU = 52f
+private const val GRAPH_TITLE_TOP_DU = 56f
+private const val GRAPH_TITLE_HEIGHT_DU = 36f
+private const val PLOT_TOP_DU = 96f
 private const val PLOT_BOTTOM_DU = 226f
 
 private const val POINT_TOP_DU = 226f
@@ -306,7 +309,20 @@ fun GraphScreen(
                     zone = layout.header,
                     center = { ClockText(time, zone = layout.header, pill = false) },
                 )
-                Spacer(Modifier.height(scaled(POINT_TOP_DU - layout.header.bottom)))
+                Spacer(Modifier.height(scaled(GRAPH_TITLE_TOP_DU - layout.header.bottom)))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(scaled(GRAPH_TITLE_HEIGHT_DU)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PageTitle("函数绘制")
+                }
+                Spacer(
+                    Modifier.height(
+                        scaled(POINT_TOP_DU - (GRAPH_TITLE_TOP_DU + GRAPH_TITLE_HEIGHT_DU)),
+                    ),
+                )
                 GraphReadout(
                     curve = state.editing,
                     expression = activeExpression,
@@ -382,7 +398,7 @@ fun GraphScreen(
             ExpressionEditor(
                 title = "编辑 ${curveLabel(index)}",
                 initialText = current,
-                placeholder = "输入含 x 的式子",
+                placeholder = "输入含x的表达式",
                 tokens = GRAPH_TOKENS,
                 hapticsEnabled = hapticsEnabled,
                 onCancel = { editingRow = -1 },
@@ -453,7 +469,7 @@ private fun GraphReadout(
         ""
     }
     val title = when {
-        expression.isBlank() -> "尚未输入函数"
+        expression.isBlank() -> "还没有函数"
         computing && facts == null -> "正在计算…"
         notice != null -> notice
         cursorX != null && cursorY != null -> "${curveLabel(curve)}  (${graphNumber(cursorX)}, ${graphNumber(cursorY)})"
@@ -467,7 +483,7 @@ private fun GraphReadout(
     val highlighted = expression.isNotBlank() && notice == null &&
         (cursorX == null || cursorY != null) && (cursorX != null || point != null)
     val subtitle = if (expression.isBlank()) {
-        "点击下方添加"
+        "点下方 ＋ 添加"
     } else {
         "$deg[${format(xMin)}, ${format(xMax)}]" +
             if (count > 0 && cursorX == null) "  ·  ${index + 1}/$count" else ""

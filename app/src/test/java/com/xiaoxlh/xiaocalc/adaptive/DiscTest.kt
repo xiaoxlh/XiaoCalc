@@ -211,8 +211,8 @@ class DiscTest {
                 )
             }
             assertTrue(
-                "round=$round 顶栏与显示区之间空了 ${layout.display.top - layout.header.bottom}du",
-                layout.display.top - layout.header.bottom <= 16f,
+                "round=$round 顶栏与显示区之间（含页标题）空了 ${layout.display.top - layout.header.bottom}du",
+                layout.display.top - layout.header.bottom <= 40f,
             )
             assertTrue(
                 "round=$round 键盘下沿越过操作行",
@@ -230,7 +230,7 @@ class DiscTest {
         for (round in listOf(true, false)) {
             val layout = WatchLayout.units(round)
             val row = layout.display.height / 2f
-            assertTrue("round=$round 显示行只有 ${row}du", row >= 40f)
+            assertTrue("round=$round 显示行只有 ${row}du", row >= 36f)
             val chip = row - WatchLayout.DISPLAY_CHIP_INSET
             assertTrue("round=$round 胶囊只有 ${chip}du 高", chip >= 30f)
             val numberWidth = layout.display.maxWidth - WatchLayout.DISPLAY_CHIP_WIDTH - WatchLayout.DISPLAY_CHIP_GAP

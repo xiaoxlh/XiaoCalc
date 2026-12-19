@@ -8,9 +8,12 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -37,8 +40,10 @@ import com.xiaoxlh.xiaocalc.ui.components.ActionBar
 import com.xiaoxlh.xiaocalc.ui.components.CalcDisplay
 import com.xiaoxlh.xiaocalc.ui.components.ChipEmphasis
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
+import com.xiaoxlh.xiaocalc.ui.components.DisplayTag
 import com.xiaoxlh.xiaocalc.ui.components.KEYPAD_ICON_OVERRIDES
 import com.xiaoxlh.xiaocalc.ui.components.Keypad
+import com.xiaoxlh.xiaocalc.ui.components.PageTitle
 import com.xiaoxlh.xiaocalc.ui.components.PickerOverlay
 import com.xiaoxlh.xiaocalc.ui.components.RotaryHandler
 import com.xiaoxlh.xiaocalc.ui.components.RotaryTarget
@@ -125,7 +130,15 @@ fun UnitsScreen(
                 zone = layout.header,
                 center = { ClockText(time, zone = layout.header, pill = false) },
             )
-            Spacer(Modifier.height(scaled(layout.display.top - layout.header.bottom)))
+            // 标题占顶栏与读数区之间的空档（units 布局已为此预留 ~30du）
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(scaled(layout.display.top - layout.header.bottom)),
+                contentAlignment = Alignment.Center,
+            ) {
+                PageTitle("单位换算", fontSizeDu = 24f)
+            }
             CalcDisplay(
                 expression = converter.input,
                 result = convertedText.orEmpty(),
@@ -137,22 +150,30 @@ fun UnitsScreen(
                 expressionRowDu = rowHeight,
                 expressionMaxFontDu = 24f,
                 expressionLeading = {
-                    UnitChip(
-                        unit = converter.from,
-                        description = "起算单位，${converter.from.label}",
-                        heightDu = chipHeight,
-                        hapticsEnabled = hapticsEnabled,
-                        onClick = { openPicker(UnitEnd.FROM) },
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        DisplayTag("起算")
+                        Spacer(Modifier.width(scaled(4f)))
+                        UnitChip(
+                            unit = converter.from,
+                            description = "起算单位，${converter.from.label}",
+                            heightDu = chipHeight,
+                            hapticsEnabled = hapticsEnabled,
+                            onClick = { openPicker(UnitEnd.FROM) },
+                        )
+                    }
                 },
                 resultLeading = {
-                    UnitChip(
-                        unit = converter.to,
-                        description = "目标单位，${converter.to.label}",
-                        heightDu = chipHeight,
-                        hapticsEnabled = hapticsEnabled,
-                        onClick = { openPicker(UnitEnd.TO) },
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        DisplayTag("结果")
+                        Spacer(Modifier.width(scaled(4f)))
+                        UnitChip(
+                            unit = converter.to,
+                            description = "目标单位，${converter.to.label}",
+                            heightDu = chipHeight,
+                            hapticsEnabled = hapticsEnabled,
+                            onClick = { openPicker(UnitEnd.TO) },
+                        )
+                    }
                 },
             )
             Spacer(Modifier.height(scaled(layout.keypad.top - layout.display.bottom)))

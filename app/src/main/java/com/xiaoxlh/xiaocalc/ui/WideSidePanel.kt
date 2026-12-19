@@ -34,10 +34,10 @@ import com.xiaoxlh.xiaocalc.calc.HistoryEntry
 import com.xiaoxlh.xiaocalc.design.NumTextStyle
 
 private val QUICK_TOOLS = listOf(
-    "解方程" to AppPage.EQUATION,
-    "函数图像" to AppPage.GRAPH,
+    "方程求解" to AppPage.EQUATION,
+    "函数绘制" to AppPage.GRAPH,
     "单位换算" to AppPage.UNITS,
-    "货币换算" to AppPage.CURRENCY,
+    "汇率换算" to AppPage.CURRENCY,
 )
 
 /**
