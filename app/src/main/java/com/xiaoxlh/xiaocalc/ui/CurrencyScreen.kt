@@ -50,6 +50,7 @@ import com.xiaoxlh.xiaocalc.calc.MainKeypad
 import com.xiaoxlh.xiaocalc.calc.RateStatus
 import com.xiaoxlh.xiaocalc.data.RateSource
 import com.xiaoxlh.xiaocalc.design.Motion
+import com.xiaoxlh.xiaocalc.ui.components.ArcDockTrack
 import com.xiaoxlh.xiaocalc.ui.components.CalcDisplay
 import com.xiaoxlh.xiaocalc.ui.components.CalcKeyButton
 import com.xiaoxlh.xiaocalc.ui.components.ChipEmphasis
@@ -371,9 +372,15 @@ private fun CurrencyArcBar(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberKeyHaptics(hapticsEnabled)
-    val widths = remember { ArcBar.widths(List(3) { 1f }, ArcBar.SPAN_THREE_DU) }
+    val widths = remember { ArcBar.widths(3) }
     val slots = remember { ArcBar.slots(widths) }
     Box(modifier = modifier.fillMaxWidth()) {
+        // 与主计算器 / 单位页同一条弧形底轨
+        ArcDockTrack(
+            arcTopDu = arcTopDu,
+            halfSweepDeg = ArcBar.TRACK_HALF_SWEEP_THREE_DEG,
+            modifier = Modifier.fillMaxSize(),
+        )
         slots.forEachIndexed { index, slot ->
             Box(
                 modifier = Modifier
@@ -402,6 +409,8 @@ private fun CurrencyArcBar(
                         hapticsEnabled = hapticsEnabled,
                         onKey = { haptics(false); onBackspace() },
                         icon = WatchVectorIcons.Backspace,
+                        // 落在弧形底轨上：与 C 同用高一档的容器色才看得出来
+                        containerOverride = MaterialTheme.colorScheme.surfaceContainerHigh,
                     )
                     else -> CalcKeyButton(
                         key = CalcKey.PageMain,

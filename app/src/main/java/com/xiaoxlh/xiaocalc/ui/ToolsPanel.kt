@@ -185,7 +185,7 @@ private fun ToolTile(
         ) {
             Box(
                 modifier = Modifier
-                    .size(scaled(25f))
+                    .size(scaled(22f))
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
@@ -194,14 +194,14 @@ private fun ToolTile(
                     imageVector = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(scaled(16f)),
+                    modifier = Modifier.size(scaled(14f)),
                 )
             }
             Spacer(Modifier.height(scaled(1f)))
             Text(
                 text = title,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = scaledSp(19f),
+                fontSize = scaledSp(18f),
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

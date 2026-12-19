@@ -3,6 +3,7 @@ package com.xiaoxlh.xiaocalc.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -23,6 +24,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +35,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.ripple
 import com.xiaoxlh.xiaocalc.adaptive.ArcBar
+import com.xiaoxlh.xiaocalc.adaptive.Disc
 import com.xiaoxlh.xiaocalc.adaptive.LocalWatchMetrics
 import com.xiaoxlh.xiaocalc.adaptive.WatchLayout
 import com.xiaoxlh.xiaocalc.adaptive.Zone
@@ -163,6 +169,8 @@ private fun PageSwitch(
     heightDu: Float,
     hapticsEnabled: Boolean,
     onSelectPage: (KeypadPage) -> Unit,
+    /** 标签字号；圆屏弧带上的槽位较窄（48du），字号略收一点给滑块留边距。 */
+    labelFontSp: Float = 11.5f,
 ) {
     val haptics = rememberKeyHaptics(hapticsEnabled)
     val onMain = page == KeypadPage.MAIN
@@ -197,6 +205,7 @@ private fun PageSwitch(
                 hapticsEnabled = hapticsEnabled,
                 onClick = { onSelectPage(KeypadPage.MAIN) },
                 modifier = Modifier.weight(1f),
+                labelFontSp = labelFontSp,
             )
             PageSwitchSegment(
                 label = "fx",
@@ -204,6 +213,7 @@ private fun PageSwitch(
                 hapticsEnabled = hapticsEnabled,
                 onClick = { onSelectPage(KeypadPage.FUNCTIONS) },
                 modifier = Modifier.weight(1f),
+                labelFontSp = labelFontSp,
             )
         }
     }
@@ -216,6 +226,7 @@ private fun PageSwitchSegment(
     hapticsEnabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    labelFontSp: Float = 11.5f,
 ) {
     val haptics = rememberKeyHaptics(hapticsEnabled)
     val interaction = remember { MutableInteractionSource() }
@@ -254,7 +265,7 @@ private fun PageSwitchSegment(
         Text(
             text = label,
             color = color,
-            fontSize = scaledSp(11.5f),
+            fontSize = scaledSp(labelFontSp),
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             style = NumTextStyle,
             maxLines = 1,
@@ -281,20 +292,14 @@ private fun ArcActionBar(
     modifier: Modifier = Modifier,
 ) {
     val hasTools = onTools != null
-    val widths = remember(hasTools) {
-        if (hasTools) {
-            ArcBar.widths(
-                listOf(WEIGHT_CLEAR, WEIGHT_BACKSPACE, WEIGHT_SWITCH, WEIGHT_TOOLS),
-                ArcBar.SPAN_FOUR_DU,
-            )
-        } else {
-            // 单位页没有工具键：3 个等宽控件铺满 3 槽弧带
-            ArcBar.widths(List(3) { 1f }, ArcBar.SPAN_THREE_DU)
-        }
-    }
+    // 弧带上所有键等宽等高（4 键 48du / 3 键 54du），整排读作一条圆弧带
+    val widths = remember(hasTools) { ArcBar.widths(if (hasTools) 4 else 3) }
     val slots = remember(hasTools) { ArcBar.slots(widths) }
     val haptics = rememberKeyHaptics(hapticsEnabled)
+    val trackHalfSweep = if (hasTools) ArcBar.TRACK_HALF_SWEEP_FOUR_DEG else ArcBar.TRACK_HALF_SWEEP_THREE_DEG
     Box(modifier = modifier.fillMaxWidth()) {
+        // 弧形底轨（dock）：一条贴表盘下沿的圆头弧带，把四个键连成一条连续的「带子」
+        ArcDockTrack(arcTopDu = arcTopDu, halfSweepDeg = trackHalfSweep, modifier = Modifier.fillMaxSize())
         slots.forEachIndexed { index, slot ->
             Box(
                 modifier = Modifier
@@ -324,6 +329,8 @@ private fun ArcActionBar(
                         hapticsEnabled = hapticsEnabled,
                         onKey = onKey,
                         icon = Backspace,
+                        // 落在弧形底轨上：与 C / 工具同用高一档的容器色才看得出来
+                        containerOverride = MaterialTheme.colorScheme.surfaceContainerHigh,
                     )
                     2 -> PageSwitch(
                         page = page,
@@ -331,6 +338,7 @@ private fun ArcActionBar(
                         heightDu = zone.height,
                         hapticsEnabled = hapticsEnabled,
                         onSelectPage = onSelectPage,
+                        labelFontSp = 10.5f,
                     )
                     else -> if (onTools != null) {
                         CalcKeyButton(
@@ -360,5 +368,35 @@ private fun ArcActionBar(
                 }
             }
         }
+    }
+}
+
+/**
+ * 圆屏弧形底轨（dock）：贴表盘下沿的一段圆头弧带，垫在弧带上的控件后面，
+ * 让一排控件读起来是一条连续的「带子」（见 [ArcBar]）。
+ * [arcTopDu] 为调用方给这块区域分配的起始 y（= 键盘下沿）。
+ */
+@Composable
+internal fun ArcDockTrack(
+    arcTopDu: Float,
+    halfSweepDeg: Float,
+    modifier: Modifier = Modifier,
+) {
+    val color = MaterialTheme.colorScheme.surfaceContainer
+    val radius = scaled(ArcBar.RADIUS_DU)
+    val thickness = scaled(ArcBar.TRACK_THICKNESS_DU)
+    val centerX = scaled(Disc.CENTER)
+    val centerY = scaled(Disc.CENTER - arcTopDu)
+    Canvas(modifier = modifier) {
+        val r = radius.toPx()
+        drawArc(
+            color = color,
+            startAngle = 90f - halfSweepDeg,
+            sweepAngle = halfSweepDeg * 2f,
+            useCenter = false,
+            topLeft = Offset(centerX.toPx() - r, centerY.toPx() - r),
+            size = Size(r * 2f, r * 2f),
+            style = Stroke(width = thickness.toPx(), cap = StrokeCap.Round),
+        )
     }
 }
