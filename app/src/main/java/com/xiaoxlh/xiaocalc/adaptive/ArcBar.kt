@@ -2,7 +2,9 @@ package com.xiaoxlh.xiaocalc.adaptive
 
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.asin
 import kotlin.math.cos
+import kotlin.math.sqrt
 import kotlin.math.sin
 
 /**
@@ -26,11 +28,19 @@ object ArcBar {
     /** 相邻扇段在中径处的间隙（du）。 */
     const val GAP_DU = 5f
 
-    /** 4 键（C / ⌫ / 123·fx / 工具）时整条弧带相对正下方的半张角。 */
-    const val HALF_SWEEP_FOUR_DEG = 41f
+    /**
+     * 整条弧带相对正下方的半张角。主计算器（C / ⌫ / 工具，123·fx 挪进月牙缝）与
+     * 单位页 / 汇率页（C / ⌫ / 123·fx）都统一成三格、同样宽度。
+     */
+    const val HALF_SWEEP_DEG = 41f
 
-    /** 3 键（单位页 / 汇率页）时的半张角。 */
-    const val HALF_SWEEP_THREE_DEG = 31f
+    /** 主计算器「123 · fx」月牙形分段开关（填在键盘下沿与弧带内边之间的缝里）。 */
+    const val GAP_TOP_INSET_DU = 2.2f
+    const val GAP_BOTTOM_INSET_DU = 2.0f
+    const val GAP_THUMB_INSET_DU = 2.4f
+    const val GAP_CUT_GAP_DU = 1.4f
+    const val GAP_CORNER_DU = 11f
+    const val GAP_CUT_CORNER_DU = 9f
 
     /** 分段开关滑块：相对扇段两端的内缩角（度）、两半之间的缝（度）、相对内外边的径向内缩（du）。 */
     const val THUMB_INSET_DEG = 1.15f
@@ -63,7 +73,7 @@ object ArcBar {
      */
     fun sectors(count: Int, gapDu: Float = GAP_DU): List<Sector> {
         require(count > 0) { "count must be positive" }
-        val half = if (count >= 4) HALF_SWEEP_FOUR_DEG else HALF_SWEEP_THREE_DEG
+        val half = HALF_SWEEP_DEG
         val gapDeg = (gapDu / MID_RADIUS_DU) * (180f / PI.toFloat())
         val each = (half * 2f - gapDeg * (count - 1)) / count
         return List(count) { i ->
@@ -71,6 +81,72 @@ object ArcBar {
             Sector(startDeg = start, endDeg = start + each)
         }
     }
+
+    /** 月牙形分段开关（圆弧段）的几何：上边是水平弦 y = [topDu]，下边是半径 [radiusDu] 的同心弧。 */
+    data class Gap(val topDu: Float, val radiusDu: Float, val halfWidthDu: Float) {
+        val leftDu: Float get() = Disc.CENTER - halfWidthDu
+        val rightDu: Float get() = Disc.CENTER + halfWidthDu
+        val bottomDu: Float get() = Disc.CENTER + radiusDu
+        val widthDu: Float get() = halfWidthDu * 2f
+        val heightDu: Float get() = bottomDu - topDu
+    }
+
+    /** 月牙轨道的几何：上边离键盘下沿 [GAP_TOP_INSET_DU]，下边在弧带内半径内收 [GAP_BOTTOM_INSET_DU]。 */
+    fun gap(keypadBottomDu: Float): Gap {
+        val top = keypadBottomDu + GAP_TOP_INSET_DU
+        val r = INNER_RADIUS_DU - GAP_BOTTOM_INSET_DU
+        val dy = top - Disc.CENTER
+        return Gap(topDu = top, radiusDu = r, halfWidthDu = sqrt(r * r - dy * dy))
+    }
+
+    /** 选中半片（滑块）的几何：相对轨道再内缩 [GAP_THUMB_INSET_DU]。 */
+    fun gapThumb(keypadBottomDu: Float): Gap {
+        val top = keypadBottomDu + GAP_TOP_INSET_DU + GAP_THUMB_INSET_DU
+        val r = INNER_RADIUS_DU - GAP_BOTTOM_INSET_DU - GAP_THUMB_INSET_DU
+        val dy = top - Disc.CENTER
+        return Gap(topDu = top, radiusDu = r, halfWidthDu = sqrt(r * r - dy * dy))
+    }
+
+    /** 月牙轨道左半 / 右半的包围盒（中缝处竖直切到 x = CENTER ∓ GAP_CUT_GAP_DU）。 */
+    fun gapHalfBounds(gap: Gap, main: Boolean): Bounds {
+        val cut = if (main) Disc.CENTER - GAP_CUT_GAP_DU else Disc.CENTER + GAP_CUT_GAP_DU
+        val dy = cut - Disc.CENTER
+        val bottom = Disc.CENTER + sqrt(gap.radiusDu * gap.radiusDu - dy * dy)
+        return if (main) {
+            Bounds(left = Disc.CENTER - gap.halfWidthDu, top = gap.topDu, right = cut, bottom = bottom)
+        } else {
+            Bounds(left = cut, top = gap.topDu, right = Disc.CENTER + gap.halfWidthDu, bottom = bottom)
+        }
+    }
+
+    /** 半片（左 / 右）的面积质心：滑块与标签的视觉中心（du 方格坐标）。数值积分，随几何自动更新。 */
+    fun gapHalfCenter(gap: Gap, main: Boolean): Pair<Float, Float> {
+        val h = gap.halfWidthDu
+        val n = 256
+        var area = 0.0
+        var mx = 0.0
+        var my = 0.0
+        val dx = (h - GAP_CUT_GAP_DU) / n
+        for (i in 0 until n) {
+            val u = (i + 0.5) * dx
+            val yb = Disc.CENTER + sqrt(gap.radiusDu * gap.radiusDu - u * u)
+            val height = (yb - gap.topDu).toDouble()
+            area += height * dx
+            mx += height * dx * u
+            my += height * dx * (gap.topDu + yb) / 2.0
+        }
+        val x = if (main) Disc.CENTER - (mx / area).toFloat() else Disc.CENTER + (mx / area).toFloat()
+        return x to (my / area).toFloat()
+    }
+
+    /** 月牙两端圆角沿弦方向的退让量（du）：取圆角半径，但不超过半宽的 30%。 */
+    fun gapCornerReachDu(topDu: Float, radiusDu: Float, cornerDu: Float): Float {
+        val h = sqrt(radiusDu * radiusDu - (topDu - Disc.CENTER) * (topDu - Disc.CENTER))
+        return minOf(cornerDu, h * 0.3f)
+    }
+
+    /** 端点处（弦与弧相交）相对正下方的角（弧度）。 */
+    fun gapTipAngleRad(halfWidthDu: Float, radiusDu: Float): Float = asin(halfWidthDu / radiusDu)
 
     /** 扇段在圆角之前的包围盒（du）。角度范围限定在 (−90°, 90°) 内。 */
     fun bounds(

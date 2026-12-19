@@ -98,8 +98,9 @@ data class WatchLayout(
         private const val S_CONTENT_HEIGHT = 310f
         // 单位 / 货币页多了一行页标题，数字区压到 70、键盘让出一点高度
         private const val U2_DISPLAY_TOP = 84f
-        private const val U2_DISPLAY_HEIGHT = 72f
-        private const val U2_KEYPAD_TOP = 160f
+        // 圆屏三键弧带加宽到 ±41° 后，键盘下移 3du（下沿 295 → 298，与主计算器一致）
+        private const val U2_DISPLAY_HEIGHT = 75f
+        private const val U2_KEYPAD_TOP = 163f
         private const val U2_KEYPAD_HEIGHT = 135f
         private const val SU2_DISPLAY_TOP = 88f
         private const val SU2_DISPLAY_HEIGHT = 72f

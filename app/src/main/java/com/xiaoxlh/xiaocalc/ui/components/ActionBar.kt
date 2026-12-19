@@ -286,8 +286,9 @@ private fun ArcActionBar(
     arcTopDu: Float,
     modifier: Modifier = Modifier,
 ) {
-    val hasTools = onTools != null
-    val sectors = remember(hasTools) { ArcBar.sectors(if (hasTools) 4 else 3) }
+    // 圆屏统一三格：主计算器是 C / ⌫ / 工具（123·fx 挪进上方月牙缝），
+    // 单位页 / 汇率页是 C / ⌫ / 123·fx。三格都按 HALF_SWEEP_DEG 摊满整条弧带。
+    val sectors = remember { ArcBar.sectors(3) }
     val haptics = rememberKeyHaptics(hapticsEnabled)
     val container = MaterialTheme.colorScheme.surfaceContainerHigh
     val content = MaterialTheme.colorScheme.onSurface
@@ -326,18 +327,19 @@ private fun ArcActionBar(
                 modifier = Modifier.size(scaled(19f)),
             )
         }
-        ArcPageSwitch(
-            sector = sectors[2],
-            arcTopDu = arcTopDu,
-            page = page,
-            hapticsEnabled = hapticsEnabled,
-            onSelectPage = onSelectPage,
-        )
         if (onTools != null) {
+            // 123·fx 分段开关做成月牙形，恰好填进键盘下沿与弧带内边之间的缝
+            ArcGapSwitch(
+                keypadBottomDu = arcTopDu,
+                arcTopDu = arcTopDu,
+                page = page,
+                hapticsEnabled = hapticsEnabled,
+                onSelectPage = onSelectPage,
+            )
             val toolsContainer = if (toolsOpen) MaterialTheme.colorScheme.primary else container
             val toolsContent = if (toolsOpen) MaterialTheme.colorScheme.onPrimary else content
             ArcKeyButton(
-                sector = sectors[3],
+                sector = sectors[2],
                 arcTopDu = arcTopDu,
                 containerColor = toolsContainer,
                 contentColor = toolsContent,
@@ -355,6 +357,14 @@ private fun ArcActionBar(
                     modifier = Modifier.size(scaled(19f)),
                 )
             }
+        } else {
+            ArcPageSwitch(
+                sector = sectors[2],
+                arcTopDu = arcTopDu,
+                page = page,
+                hapticsEnabled = hapticsEnabled,
+                onSelectPage = onSelectPage,
+            )
         }
     }
 }

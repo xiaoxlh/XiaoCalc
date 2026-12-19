@@ -44,6 +44,7 @@ import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * 环形扇段形状：上下两边是与表盘同心的圆弧、左右两边沿半径方向，四角用小圆角（二次贝塞尔）过渡。
@@ -328,6 +329,280 @@ private fun ArcSwitchHalf(
         modifier = Modifier
             .offset(x = scaled(if (right) halfWidthDu else 0f), y = scaled(0f))
             .size(scaled(halfWidthDu), scaled(bounds.height))
+            .selectable(
+                selected = selected,
+                interactionSource = interaction,
+                indication = ripple(),
+                role = Role.Tab,
+                onClick = {
+                    if (!selected) {
+                        haptics(false)
+                        onClick()
+                    }
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = color,
+            fontSize = scaledSp(labelFontSp),
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            style = NumTextStyle,
+            maxLines = 1,
+            modifier = Modifier
+                .offset(
+                    x = scaled(labelCenter.first - boxCenterX),
+                    y = scaled(labelCenter.second - boxCenterY),
+                )
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                },
+        )
+    }
+}
+
+/**
+ * 月牙形分段开关的「轨道」形状：上边是水平弦、下边是与表盘同心的圆弧，两端以小圆角收尾。
+ * 形状坐标系是 384du 方格，放进 Box 时按 [ArcBar.Gap] 的包围盒平移到 Box 局部坐标。
+ */
+internal class GapCrescentShape(
+    private val gap: ArcBar.Gap,
+    private val cornerDu: Float = ArcBar.GAP_CORNER_DU,
+) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val b = ArcBar.Bounds(gap.leftDu, gap.topDu, gap.rightDu, gap.bottomDu)
+        val s = size.width / b.width
+        val path = gapCrescentPath(gap, cornerDu, s) { x, y -> Offset((x - b.left) * s, (y - b.top) * s) }
+        return Outline.Generic(path)
+    }
+}
+
+/**
+ * 月牙形分段开关「选中半片」的形状：相对轨道内缩一圈的月牙，在中缝一侧竖直切开并倒圆角。
+ * [main] 为 true 时取左半（123），否则取右半（fx）。
+ */
+internal class GapHalfShape(
+    private val gap: ArcBar.Gap,
+    private val main: Boolean,
+    private val cornerDu: Float = ArcBar.GAP_CORNER_DU,
+    private val cutCornerDu: Float = ArcBar.GAP_CUT_CORNER_DU,
+) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val b = ArcBar.gapHalfBounds(gap, main)
+        val s = size.width / b.width
+        val path = gapHalfPath(gap, main, cornerDu, cutCornerDu, s) { x, y ->
+            Offset((x - b.left) * s, (y - b.top) * s)
+        }
+        return Outline.Generic(path)
+    }
+}
+
+/** 完整月牙（弦 + 同心弧，两端圆角）的 [Path]。 */
+internal fun gapCrescentPath(
+    gap: ArcBar.Gap,
+    cornerDu: Float,
+    scale: Float,
+    map: (Float, Float) -> Offset,
+): Path {
+    val c = Disc.CENTER
+    val top = gap.topDu
+    val r = gap.radiusDu
+    val h = gap.halfWidthDu
+    val reach = ArcBar.gapCornerReachDu(top, r, cornerDu)
+    val theta = ArcBar.gapTipAngleRad(h, r) - reach / r
+    fun deg(x: Float, y: Float): Float =
+        Math.toDegrees(atan2((y - c).toDouble(), (x - c).toDouble())).toFloat()
+
+    val arcRx = c + r * sin(theta)
+    val arcRy = c + r * cos(theta)
+    val p = Path()
+    map(c - h + reach, top).let { p.moveTo(it.x, it.y) }
+    map(c + h - reach, top).let { p.lineTo(it.x, it.y) }
+    run {
+        val ctl = map(c + h, top)
+        val end = map(arcRx, arcRy)
+        p.quadraticBezierTo(ctl.x, ctl.y, end.x, end.y)
+    }
+    run {
+        val start = deg(arcRx, arcRy)
+        val end = deg(c - r * sin(theta), c + r * cos(theta))
+        val cm = map(c, c)
+        val rr = r * scale
+        p.arcTo(Rect(cm.x - rr, cm.y - rr, cm.x + rr, cm.y + rr), start, end - start, forceMoveTo = false)
+    }
+    run {
+        val ctl = map(c - h, top)
+        val end = map(c - h + reach, top)
+        p.quadraticBezierTo(ctl.x, ctl.y, end.x, end.y)
+    }
+    p.close()
+    return p
+}
+
+/** 月牙半片（左 / 右）的 [Path]：外端圆角同 [gapCrescentPath]，中缝一侧竖直切开并倒圆角。 */
+internal fun gapHalfPath(
+    gap: ArcBar.Gap,
+    main: Boolean,
+    cornerDu: Float,
+    cutCornerDu: Float,
+    scale: Float,
+    map: (Float, Float) -> Offset,
+): Path {
+    val c = Disc.CENTER
+    val top = gap.topDu
+    val r = gap.radiusDu
+    val h = gap.halfWidthDu
+    val reach = ArcBar.gapCornerReachDu(top, r, cornerDu)
+    val theta = ArcBar.gapTipAngleRad(h, r) - reach / r
+    val cut = if (main) c - ArcBar.GAP_CUT_GAP_DU else c + ArcBar.GAP_CUT_GAP_DU
+    val cutDy = cut - c
+    val yCut = c + sqrt(r * r - cutDy * cutDy)
+    val cr = cutCornerDu
+    // 中缝底部圆角接到弧线上的点：沿弧向中缝外侧退一小段
+    val e = cr * 0.85f
+    val a2x = if (main) cut - e else cut + e
+    val a2y = c + sqrt(r * r - (a2x - c) * (a2x - c))
+    val tipArcX = if (main) c - r * sin(theta) else c + r * sin(theta)
+    val tipArcY = c + r * cos(theta)
+    fun deg(x: Float, y: Float): Float =
+        Math.toDegrees(atan2((y - c).toDouble(), (x - c).toDouble())).toFloat()
+
+    val tipChordX = if (main) c - h + reach else c + h - reach
+    val cutChordX = if (main) cut - cr else cut + cr
+    val p = Path()
+    map(tipChordX, top).let { p.moveTo(it.x, it.y) }
+    map(cutChordX, top).let { p.lineTo(it.x, it.y) }
+    run {
+        val ctl = map(cut, top)
+        val end = map(cut, top + cr)
+        p.quadraticBezierTo(ctl.x, ctl.y, end.x, end.y)
+    }
+    map(cut, yCut - cr).let { p.lineTo(it.x, it.y) }
+    run {
+        val ctl = map(cut, yCut)
+        val end = map(a2x, a2y)
+        p.quadraticBezierTo(ctl.x, ctl.y, end.x, end.y)
+    }
+    run {
+        val start = deg(a2x, a2y)
+        val end = deg(tipArcX, tipArcY)
+        val cm = map(c, c)
+        val rr = r * scale
+        p.arcTo(Rect(cm.x - rr, cm.y - rr, cm.x + rr, cm.y + rr), start, end - start, forceMoveTo = false)
+    }
+    run {
+        val tipX = if (main) c - h else c + h
+        val ctl = map(tipX, top)
+        val end = map(tipChordX, top)
+        p.quadraticBezierTo(ctl.x, ctl.y, end.x, end.y)
+    }
+    p.close()
+    return p
+}
+
+/**
+ * 主计算器专用：「123 · fx」分段开关做成月牙形，恰好填进键盘下沿与弧形操作带之间的缝
+ * （上边是水平弦、下边是与表盘同心的弧）。选中一半填充强调色；两半各自可点。
+ * [arcTopDu] 是父容器原点（= 键盘下沿）的 y 坐标，用于把 384du 绝对坐标换算成 Box 内偏移。
+ */
+@Composable
+internal fun ArcGapSwitch(
+    keypadBottomDu: Float,
+    arcTopDu: Float,
+    page: KeypadPage,
+    hapticsEnabled: Boolean,
+    onSelectPage: (KeypadPage) -> Unit,
+    modifier: Modifier = Modifier,
+    labelFontSp: Float = 12.5f,
+) {
+    val onMain = page == KeypadPage.MAIN
+    val gap = remember(keypadBottomDu) { ArcBar.gap(keypadBottomDu) }
+    val thumb = remember(keypadBottomDu) { ArcBar.gapThumb(keypadBottomDu) }
+    val trackBounds = remember(gap) { ArcBar.Bounds(gap.leftDu, gap.topDu, gap.rightDu, gap.bottomDu) }
+    val leftBounds = remember(gap) { ArcBar.gapHalfBounds(gap, main = true) }
+    val rightBounds = remember(gap) { ArcBar.gapHalfBounds(gap, main = false) }
+    val leftCenter = remember(thumb) { ArcBar.gapHalfCenter(thumb, main = true) }
+    val rightCenter = remember(thumb) { ArcBar.gapHalfCenter(thumb, main = false) }
+    val thumbBounds = if (onMain) leftBounds else rightBounds
+    Box(
+        modifier = modifier
+            .offset(x = scaled(gap.leftDu), y = scaled(gap.topDu - arcTopDu))
+            .size(scaled(gap.widthDu), scaled(gap.heightDu))
+            .clip(GapCrescentShape(gap))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(
+                    x = scaled(thumbBounds.left - gap.leftDu),
+                    y = scaled(thumbBounds.top - gap.topDu),
+                )
+                .size(scaled(thumbBounds.width), scaled(thumbBounds.height))
+                .clip(GapHalfShape(thumb, main = onMain))
+                .background(MaterialTheme.colorScheme.primary),
+        )
+        ArcGapHalf(
+            label = "123",
+            selected = onMain,
+            halfBounds = leftBounds,
+            trackBounds = trackBounds,
+            labelCenter = leftCenter,
+            hapticsEnabled = hapticsEnabled,
+            labelFontSp = labelFontSp,
+            onClick = { onSelectPage(KeypadPage.MAIN) },
+        )
+        ArcGapHalf(
+            label = "fx",
+            selected = !onMain,
+            halfBounds = rightBounds,
+            trackBounds = trackBounds,
+            labelCenter = rightCenter,
+            hapticsEnabled = hapticsEnabled,
+            labelFontSp = labelFontSp,
+            onClick = { onSelectPage(KeypadPage.FUNCTIONS) },
+        )
+    }
+}
+
+@Composable
+private fun ArcGapHalf(
+    label: String,
+    selected: Boolean,
+    halfBounds: ArcBar.Bounds,
+    trackBounds: ArcBar.Bounds,
+    labelCenter: Pair<Float, Float>,
+    hapticsEnabled: Boolean,
+    labelFontSp: Float,
+    onClick: () -> Unit,
+) {
+    val haptics = rememberKeyHaptics(hapticsEnabled)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.9f else 1f,
+        animationSpec = Motion.press(),
+        label = "arcGapScale",
+    )
+    val color by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(Motion.DURATION_SHORT3),
+        label = "arcGapColor",
+    )
+    val boxCenterX = (halfBounds.left + halfBounds.right) / 2f
+    val boxCenterY = (halfBounds.top + halfBounds.bottom) / 2f
+    Box(
+        modifier = Modifier
+            .offset(
+                x = scaled(halfBounds.left - trackBounds.left),
+                y = scaled(halfBounds.top - trackBounds.top),
+            )
+            .size(scaled(halfBounds.width), scaled(halfBounds.height))
             .selectable(
                 selected = selected,
                 interactionSource = interaction,
