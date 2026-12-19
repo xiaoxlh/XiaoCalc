@@ -60,7 +60,7 @@ import com.xiaoxlh.xiaocalc.ui.components.ClockText
 import com.xiaoxlh.xiaocalc.ui.components.HintText
 import com.xiaoxlh.xiaocalc.ui.components.PageTitle
 import com.xiaoxlh.xiaocalc.ui.components.RotaryScrollHandler
-import com.xiaoxlh.xiaocalc.ui.components.WatchBackButton
+import com.xiaoxlh.xiaocalc.ui.components.curvedItem
 import com.xiaoxlh.xiaocalc.ui.components.WatchIconButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchIcons
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollIndicator
@@ -121,14 +121,6 @@ fun HistoryScreen(
                 layout = layout,
                 scroll = scroll,
                 modifier = Modifier.fillMaxSize(),
-                leading = {
-                    WatchBackButton(
-                        onClick = {
-                            haptics(false)
-                            onNavigate(AppPage.CALCULATOR)
-                        },
-                    )
-                },
                 center = { ClockText(time, scroll = scroll, zone = layout.header) },
                 trailing = {
                     if (entries.isNotEmpty()) {
@@ -152,7 +144,10 @@ fun HistoryScreen(
                     Spacer(Modifier.height(scaled(10f)))
                     if (entries.isEmpty()) {
                         Spacer(Modifier.height(scaled(20f)))
-                        HintText("暂无历史记录\n完成一次计算后会显示在这里", Modifier.fillMaxWidth())
+                        HintText(
+                            "暂无历史记录\n完成一次计算后会显示在这里",
+                            Modifier.fillMaxWidth().curvedItem(),
+                        )
                     } else {
                         entries.forEach { entry ->
                             key(entry, restoreTick) {
@@ -168,7 +163,7 @@ fun HistoryScreen(
                                 }
                                 SwipeToDismissBox(
                                     state = dismissState,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().curvedItem(),
                                 ) { isBackground ->
                                     if (isBackground) {
                                         Box(

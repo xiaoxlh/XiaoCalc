@@ -63,13 +63,10 @@ import com.xiaoxlh.xiaocalc.ui.components.CalcKeyButton
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
 import com.xiaoxlh.xiaocalc.ui.components.ExpressionEditor
 import com.xiaoxlh.xiaocalc.ui.components.RotaryHandler
-import com.xiaoxlh.xiaocalc.ui.components.RotaryTarget
-import com.xiaoxlh.xiaocalc.ui.components.WatchBackButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
 import com.xiaoxlh.xiaocalc.ui.components.WatchVectorIcons
 import com.xiaoxlh.xiaocalc.ui.components.overlayBlur
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
-import com.xiaoxlh.xiaocalc.ui.components.rotaryTarget
 import java.math.BigDecimal
 import kotlinx.coroutines.launch
 
@@ -127,15 +124,6 @@ fun EquationScreen(
             Spacer(Modifier.height(scaled(zones.header.top)))
             WatchHeader(
                 zone = zones.header,
-                leading = {
-                    WatchBackButton(
-                        onClick = {
-                            haptics(false)
-                            onNavigate(AppPage.CALCULATOR)
-                        },
-                        contentDescription = "返回计算器",
-                    )
-                },
                 center = { ClockText(time, zone = zones.header, pill = false) },
             )
             Spacer(Modifier.height(scaled(zones.form.top - zones.header.bottom)))

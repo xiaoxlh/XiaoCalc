@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,6 +39,7 @@ import com.xiaoxlh.xiaocalc.adaptive.Zone
 import com.xiaoxlh.xiaocalc.adaptive.scaled
 import com.xiaoxlh.xiaocalc.adaptive.scaledSp
 import com.xiaoxlh.xiaocalc.design.Motion
+import com.xiaoxlh.xiaocalc.ui.components.WatchVectorIcons
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
 
 @Composable
@@ -63,12 +68,52 @@ fun ToolsGrid(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(scaled(gap))) {
             Row(horizontalArrangement = Arrangement.spacedBy(scaled(gap))) {
-                ToolTile("解方程", "一元 · 二元", tileWidth, tileHeight, 0, shown, animated, onEquation)
-                ToolTile("函数图像", "曲线与关键点", tileWidth, tileHeight, 1, shown, animated, onGraph)
+                ToolTile(
+                    title = "解方程",
+                    subtitle = "解一元、二元方程",
+                    icon = WatchVectorIcons.Functions,
+                    order = 0,
+                    widthDu = tileWidth,
+                    heightDu = tileHeight,
+                    shown = shown,
+                    animated = animated,
+                    onClick = onEquation,
+                )
+                ToolTile(
+                    title = "函数图像",
+                    subtitle = "画曲线、看关键点",
+                    icon = WatchVectorIcons.ShowChart,
+                    order = 1,
+                    widthDu = tileWidth,
+                    heightDu = tileHeight,
+                    shown = shown,
+                    animated = animated,
+                    onClick = onGraph,
+                )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(scaled(gap))) {
-                ToolTile("单位换算", "长度 质量 温度", tileWidth, tileHeight, 2, shown, animated, onUnits)
-                ToolTile("货币换算", "汇率 · 需授权", tileWidth, tileHeight, 3, shown, animated, onCurrency)
+                ToolTile(
+                    title = "单位换算",
+                    subtitle = "长度、质量、温度",
+                    icon = WatchVectorIcons.Straighten,
+                    order = 2,
+                    widthDu = tileWidth,
+                    heightDu = tileHeight,
+                    shown = shown,
+                    animated = animated,
+                    onClick = onUnits,
+                )
+                ToolTile(
+                    title = "货币换算",
+                    subtitle = "常用货币汇率",
+                    icon = WatchVectorIcons.CurrencyExchange,
+                    order = 3,
+                    widthDu = tileWidth,
+                    heightDu = tileHeight,
+                    shown = shown,
+                    animated = animated,
+                    onClick = onCurrency,
+                )
             }
         }
     }
@@ -78,9 +123,10 @@ fun ToolsGrid(
 private fun ToolTile(
     title: String,
     subtitle: String,
+    icon: ImageVector,
+    order: Int,
     widthDu: Float,
     heightDu: Float,
-    order: Int,
     shown: Boolean,
     animated: Boolean,
     onClick: () -> Unit,
@@ -115,28 +161,42 @@ private fun ToolTile(
                     onClick()
                 },
             )
-            .padding(horizontal = scaled(8f), vertical = scaled(6f)),
+            .padding(horizontal = scaled(8f), vertical = scaled(5f)),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
+            Box(
+                modifier = Modifier
+                    .size(scaled(28f))
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(scaled(18f)),
+                )
+            }
+            Spacer(Modifier.height(scaled(2f)))
             Text(
                 text = title,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = scaledSp(22f),
+                fontSize = scaledSp(20f),
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(scaled(2f)))
             Text(
                 text = subtitle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = scaledSp(13.5f),
+                fontSize = scaledSp(12f),
                 fontWeight = FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

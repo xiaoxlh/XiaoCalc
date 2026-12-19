@@ -54,15 +54,12 @@ import com.xiaoxlh.xiaocalc.ui.components.KEYPAD_ICON_OVERRIDES
 import com.xiaoxlh.xiaocalc.ui.components.Keypad
 import com.xiaoxlh.xiaocalc.ui.components.PickerOverlay
 import com.xiaoxlh.xiaocalc.ui.components.RotaryHandler
-import com.xiaoxlh.xiaocalc.ui.components.RotaryTarget
 import com.xiaoxlh.xiaocalc.ui.components.SelectChip
 import com.xiaoxlh.xiaocalc.ui.components.overlayBlur
 import com.xiaoxlh.xiaocalc.ui.components.overlayScrim
-import com.xiaoxlh.xiaocalc.ui.components.WatchBackButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
 import com.xiaoxlh.xiaocalc.ui.components.WatchVectorIcons
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
-import com.xiaoxlh.xiaocalc.ui.components.rotaryTarget
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -134,15 +131,6 @@ fun CurrencyScreen(
             Spacer(Modifier.height(scaled(layout.header.top)))
             WatchHeader(
                 zone = layout.header,
-                leading = {
-                    WatchBackButton(
-                        onClick = {
-                            haptics(false)
-                            onNavigate(AppPage.CALCULATOR)
-                        },
-                        contentDescription = "返回计算器",
-                    )
-                },
                 center = { ClockText(time, zone = layout.header, pill = false) },
             )
             val converted = state.convertedText(settings)

@@ -55,10 +55,7 @@ import com.xiaoxlh.xiaocalc.design.Motion
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
 import com.xiaoxlh.xiaocalc.ui.components.PageTitle
 import com.xiaoxlh.xiaocalc.ui.components.RotaryScrollHandler
-import com.xiaoxlh.xiaocalc.ui.components.WatchBackButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
-import com.xiaoxlh.xiaocalc.ui.components.WatchIconButton
-import com.xiaoxlh.xiaocalc.ui.components.WatchIcons
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollIndicator
 import com.xiaoxlh.xiaocalc.ui.components.WatchVectorIcons
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
@@ -96,14 +93,6 @@ fun DiagnosticsScreen(
             Spacer(Modifier.height(scaled(layout.header.top)))
             WatchHeader(
                 zone = layout.header,
-                leading = {
-                    WatchBackButton(
-                        onClick = {
-                            haptics(false)
-                            onNavigate(AppPage.SETTINGS)
-                        },
-                    )
-                },
                 center = { ClockText(time, scroll = scroll, zone = layout.header) },
             )
             Spacer(Modifier.height(scaled(layout.content.top - layout.header.bottom)))

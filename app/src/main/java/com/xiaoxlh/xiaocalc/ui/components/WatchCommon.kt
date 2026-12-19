@@ -3,7 +3,6 @@ package com.xiaoxlh.xiaocalc.ui.components
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -126,8 +125,8 @@ fun WatchHeader(
  * 悬浮头部 + 从头滚过的内容。
  *
  * 头部不占布局高度：内容区从 `header.top` 起就可见，滚动时从时钟下方穿过，
- * 同一屏因此多显示约 40du。头部背后压一层"上实下透明"的渐变，
- * 让时钟与返回键在文字滚过时仍然清楚，同时下方的栅格是透的。
+ * 同一屏因此多显示约 40du。不再在头部/底部叠渐变遮罩：内容直接滚到时钟下方。
+ * 圆屏上列表视口收窄到 [CURVED_ITEM_MAX_WIDTH_DU]，条目再按位置做 [curvedItem] 的收窄。
  */
 @Composable
 fun WatchScrollPage(
@@ -141,12 +140,17 @@ fun WatchScrollPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val overlap = layout.content.top - layout.header.top
+    val round = LocalWatchMetrics.current.round
     Box(modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = scaled(layout.header.top))
-                .width(scaled(layout.content.maxWidth))
+                .width(
+                    scaled(
+                        if (round) CURVED_ITEM_MAX_WIDTH_DU else layout.content.maxWidth,
+                    ),
+                )
                 .height(scaled(layout.content.height + overlap))
                 .onSizeChanged(onViewportChanged)
                 .verticalScroll(scroll)
@@ -157,32 +161,6 @@ fun WatchScrollPage(
             // 末尾留白：没有它最后一项会被视口底边切成半截
             Spacer(Modifier.height(scaled(30f)))
         }
-        Box(
-            Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = scaled(layout.content.top + layout.content.height - 26f))
-                .fillMaxWidth()
-                .height(scaled(26f))
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        1f to MaterialTheme.colorScheme.background,
-                    ),
-                ),
-        )
-        Box(
-            Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .height(scaled(layout.header.bottom + 6f))
-                .background(
-                    Brush.verticalGradient(
-                        0f to MaterialTheme.colorScheme.background,
-                        0.58f to MaterialTheme.colorScheme.background,
-                        1f to Color.Transparent,
-                    ),
-                ),
-        )
         Column(
             Modifier.align(Alignment.TopCenter).fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -232,35 +210,6 @@ fun WatchIconButton(
             contentDescription = contentDescription,
             tint = tint,
             modifier = Modifier.size(glyphSize),
-        )
-    }
-}
-
-/**
- * 二级页返回键：圆屏上时钟被抬到 CLOCK_CENTER_Y，返回键要跟着往左下让一让；
- * 方屏没有圆弧收边，直接贴在头部左侧即可。
- */
-@Composable
-fun WatchBackButton(
-    onClick: () -> Unit,
-    contentDescription: String = "返回",
-    modifier: Modifier = Modifier,
-) {
-    val round = LocalWatchMetrics.current.round
-    Box(
-        modifier = if (round) {
-            Modifier.offset(x = scaled(-16f), y = scaled(20f))
-        } else {
-            Modifier
-        },
-    ) {
-        WatchIconButton(
-            onClick = onClick,
-            icon = WatchIcons.Back,
-            contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onSurface,
-            pill = true,
-            modifier = modifier,
         )
     }
 }

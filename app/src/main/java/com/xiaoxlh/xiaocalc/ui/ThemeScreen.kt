@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -46,14 +45,11 @@ import com.xiaoxlh.xiaocalc.calc.argbOf
 import com.xiaoxlh.xiaocalc.calc.hslOf
 import com.xiaoxlh.xiaocalc.calc.themeSpec
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
+import com.xiaoxlh.xiaocalc.ui.components.curvedItem
 import com.xiaoxlh.xiaocalc.ui.components.PageTitle
 import com.xiaoxlh.xiaocalc.ui.components.RotaryScrollHandler
 import com.xiaoxlh.xiaocalc.ui.components.SectionLabel
 import com.xiaoxlh.xiaocalc.ui.components.SliderRow
-import com.xiaoxlh.xiaocalc.ui.components.WatchBackButton
-import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
-import com.xiaoxlh.xiaocalc.ui.components.WatchIconButton
-import com.xiaoxlh.xiaocalc.ui.components.WatchIcons
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollIndicator
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollPage
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
@@ -85,14 +81,6 @@ fun ThemeScreen(
             layout = layout,
             scroll = scroll,
             modifier = Modifier.fillMaxSize(),
-            leading = {
-                WatchBackButton(
-                    onClick = {
-                        haptics(false)
-                        onNavigate(AppPage.SETTINGS)
-                    },
-                )
-            },
             center = { ClockText(time, scroll = scroll, zone = layout.header) },
             onViewportChanged = { viewport = it },
         ) {
@@ -101,11 +89,11 @@ fun ThemeScreen(
                 Spacer(Modifier.height(scaled(8f)))
                 ThemePreview(spec = spec)
                 Spacer(Modifier.height(scaled(10f)))
-                SectionLabel("预设", Modifier.fillMaxWidth())
+                SectionLabel("预设", Modifier.fillMaxWidth().curvedItem())
                 Spacer(Modifier.height(scaled(8f)))
                 ThemeColor.entries.chunked(PRESET_COLUMNS).forEach { row ->
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().curvedItem(),
                         horizontalArrangement = Arrangement.spacedBy(
                             scaled(PRESET_GAP_DU),
                             Alignment.CenterHorizontally,
@@ -128,7 +116,7 @@ fun ThemeScreen(
                     Spacer(Modifier.height(scaled(8f)))
                 }
                 Spacer(Modifier.height(scaled(6f)))
-                SectionLabel("自定义", Modifier.fillMaxWidth())
+                SectionLabel("自定义", Modifier.fillMaxWidth().curvedItem())
                 Spacer(Modifier.height(scaled(6f)))
                 SliderRow(
                     title = "色相",
@@ -136,6 +124,7 @@ fun ThemeScreen(
                     value = hsl.h,
                     steps = HUE_STEPS,
                     valueRange = 0f..360f,
+                    modifier = Modifier.curvedItem(),
                     onValueChange = { raw ->
                         if (raw.roundToInt() != hsl.h.roundToInt()) {
                             haptics(false)
@@ -150,6 +139,7 @@ fun ThemeScreen(
                     value = hsl.s,
                     steps = SATURATION_STEPS,
                     valueRange = 0.3f..1f,
+                    modifier = Modifier.curvedItem(),
                     onValueChange = { raw ->
                         if ((raw * 100).roundToInt() != (hsl.s * 100).roundToInt()) {
                             haptics(false)
@@ -164,6 +154,7 @@ fun ThemeScreen(
                     value = hsl.l,
                     steps = LIGHTNESS_STEPS,
                     valueRange = 0.45f..0.8f,
+                    modifier = Modifier.curvedItem(),
                     onValueChange = { raw ->
                         if ((raw * 100).roundToInt() != (hsl.l * 100).roundToInt()) {
                             haptics(false)
@@ -252,6 +243,7 @@ private fun ResetRow(onClick: () -> Unit) {
         text = "恢复默认（红）",
         modifier = Modifier
             .fillMaxWidth()
+            .curvedItem()
             .clip(RoundedCornerShape(percent = 32))
             .clickable(role = Role.Button, onClickLabel = "恢复默认主题色", onClick = onClick)
             .padding(vertical = scaled(8f), horizontal = scaled(4f)),

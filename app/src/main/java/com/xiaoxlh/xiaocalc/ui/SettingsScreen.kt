@@ -5,7 +5,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,16 +39,13 @@ import com.xiaoxlh.xiaocalc.calc.CalculatorState
 import com.xiaoxlh.xiaocalc.calc.themeSpec
 import com.xiaoxlh.xiaocalc.ui.components.ChoiceRow
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
+import com.xiaoxlh.xiaocalc.ui.components.curvedItem
 import com.xiaoxlh.xiaocalc.ui.components.PageTitle
 import com.xiaoxlh.xiaocalc.ui.components.RotaryScrollHandler
 import com.xiaoxlh.xiaocalc.ui.components.SectionLabel
 import com.xiaoxlh.xiaocalc.ui.components.SettingRow
 import com.xiaoxlh.xiaocalc.ui.components.SliderRow
-import com.xiaoxlh.xiaocalc.ui.components.WatchBackButton
-import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollPage
-import com.xiaoxlh.xiaocalc.ui.components.WatchIconButton
-import com.xiaoxlh.xiaocalc.ui.components.WatchIcons
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollIndicator
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
 import kotlin.math.roundToInt
@@ -73,27 +69,20 @@ fun SettingsScreen(
             layout = layout,
             scroll = scroll,
             modifier = Modifier.fillMaxSize(),
-            leading = {
-              WatchBackButton(
-                  onClick = {
-                      haptics(false)
-                      onNavigate(AppPage.CALCULATOR)
-                  },
-              )
-            },
             center = { ClockText(time, scroll = scroll, zone = layout.header) },
             onViewportChanged = { viewport = it },
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 PageTitle("设置")
                 Spacer(Modifier.height(scaled(12f)))
-                SectionLabel("计算规则", Modifier.fillMaxWidth())
+                SectionLabel("计算规则", Modifier.fillMaxWidth().curvedItem())
                 Spacer(Modifier.height(scaled(6f)))
                 SettingRow(
                     title = "保留平方根",
                     description = "不再将平方根以近似值计入结果",
                     checked = settings.keepRoot,
                     onToggle = { value -> controller.updateSettings { it.copy(keepRoot = value) } },
+                    modifier = Modifier.curvedItem(),
                 )
                 Spacer(Modifier.height(scaled(6f)))
                 SettingRow(
@@ -101,9 +90,10 @@ fun SettingsScreen(
                     description = "不再将常数符号以近似值计入结果",
                     checked = settings.keepSymbols,
                     onToggle = { value -> controller.updateSettings { it.copy(keepSymbols = value) } },
+                    modifier = Modifier.curvedItem(),
                 )
                 Spacer(Modifier.height(scaled(14f)))
-                SectionLabel("显示与反馈", Modifier.fillMaxWidth())
+                SectionLabel("显示与反馈", Modifier.fillMaxWidth().curvedItem())
                 Spacer(Modifier.height(scaled(6f)))
                 SliderRow(
                     title = "小数位数",
@@ -119,6 +109,7 @@ fun SettingsScreen(
                         }
                     },
                     description = if (settings.decimals >= CalcSettings.FULL) "16 位有效数字" else "",
+                    modifier = Modifier.curvedItem(),
 
                 )
                 Spacer(Modifier.height(scaled(6f)))
@@ -127,6 +118,7 @@ fun SettingsScreen(
                     description = "部分页面背景高级效果",
                     checked = settings.blurEnabled,
                     onToggle = { value -> controller.updateSettings { it.copy(blurEnabled = value) } },
+                    modifier = Modifier.curvedItem(),
                 )
                 Spacer(Modifier.height(scaled(6f)))
                 SettingRow(
@@ -134,6 +126,7 @@ fun SettingsScreen(
                     description = "以 10ⁿ 的形式显示 ≥10000 的结果",
                     checked = settings.scientific,
                     onToggle = { value -> controller.updateSettings { it.copy(scientific = value) } },
+                    modifier = Modifier.curvedItem(),
                 )
                 Spacer(Modifier.height(scaled(6f)))
                 SettingRow(
@@ -141,6 +134,7 @@ fun SettingsScreen(
                     description = "在结果中每 3 位数字插入一个逗号",
                     checked = settings.groupDigits,
                     onToggle = { value -> controller.updateSettings { it.copy(groupDigits = value) } },
+                    modifier = Modifier.curvedItem(),
                 )
                 Spacer(Modifier.height(scaled(6f)))
                 SettingRow(
@@ -148,9 +142,10 @@ fun SettingsScreen(
                     description = "按键时轻微振动",
                     checked = settings.haptics,
                     onToggle = { value -> controller.updateSettings { it.copy(haptics = value) } },
+                    modifier = Modifier.curvedItem(),
                 )
                 Spacer(Modifier.height(scaled(14f)))
-                SectionLabel("外观", Modifier.fillMaxWidth())
+                SectionLabel("外观", Modifier.fillMaxWidth().curvedItem())
                 Spacer(Modifier.height(scaled(6f)))
                 ChoiceRow(
                     title = "主题色",
@@ -164,9 +159,10 @@ fun SettingsScreen(
                         haptics(false)
                         onNavigate(AppPage.THEME)
                     },
+                    modifier = Modifier.curvedItem(),
                 )
                 Spacer(Modifier.height(scaled(14f)))
-                SectionLabel("网络", Modifier.fillMaxWidth())
+                SectionLabel("网络", Modifier.fillMaxWidth().curvedItem())
                 Spacer(Modifier.height(scaled(6f)))
                 SettingRow(
                     title = "联网获取汇率",
@@ -179,9 +175,10 @@ fun SettingsScreen(
                     onToggle = { value ->
                         controller.updateSettings { it.copy(allowNetwork = value) }
                     },
+                    modifier = Modifier.curvedItem(),
                 )
                 Spacer(Modifier.height(scaled(16f)))
-                SectionLabel("关于", Modifier.fillMaxWidth())
+                SectionLabel("关于", Modifier.fillMaxWidth().curvedItem())
                 Spacer(Modifier.height(scaled(8f)))
                 AboutLine("XiaoCalc 小计算  ${BuildConfig.VERSION_NAME}")
                 Spacer(Modifier.height(scaled(4f)))
@@ -191,7 +188,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(scaled(4f)))
                 AboutLine("© Xiaoxiao 2026")
                 Spacer(Modifier.height(scaled(16f)))
-                SectionLabel("反馈与交流", Modifier.fillMaxWidth())
+                SectionLabel("反馈与交流", Modifier.fillMaxWidth().curvedItem())
                 Spacer(Modifier.height(scaled(8f)))
                 AboutLine("QQ 群：在 QQ 中搜索 1135630350 加入「体验报告」群聊")
                 Spacer(Modifier.height(scaled(4f)))
@@ -218,6 +215,7 @@ private fun AboutLine(text: String) {
         text = text,
         modifier = Modifier
             .fillMaxWidth()
+            .curvedItem()
             .padding(horizontal = scaled(4f)),
         color = MaterialTheme.colorScheme.onSurface,
         fontSize = scaledSp(15f),
@@ -233,6 +231,7 @@ private fun DiagnosticsEntry(onClick: () -> Unit) {
         text = "诊断信息",
         modifier = Modifier
             .fillMaxWidth()
+            .curvedItem()
             .clip(RoundedCornerShape(percent = 32))
             .clickable(
                 interactionSource = interaction,
