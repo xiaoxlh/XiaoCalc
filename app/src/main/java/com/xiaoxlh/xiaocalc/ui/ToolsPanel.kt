@@ -58,10 +58,8 @@ fun ToolsGrid(
 
     val gap = WatchLayout.KEY_GAP
     val tileWidth = (zone.maxWidth - gap) / 2f
-    // 「工具」小标题占位后，2×2 网格在剩余高度里平分
-    val labelHeight = 20f
-    val labelGap = 6f
-    val tileHeight = (zone.height - labelHeight - labelGap - gap) / 2f
+    // 不再放「工具」小标题：2×2 网格直接占满整块区域，卡片更高、内容更舒展
+    val tileHeight = (zone.height - gap) / 2f
 
     Box(
         modifier = modifier
@@ -69,66 +67,54 @@ fun ToolsGrid(
             .height(scaled(zone.height)),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.height(scaled(labelHeight)), contentAlignment = Alignment.Center) {
-                Text(
-                    text = "工具",
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = scaledSp(15f),
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
+        Column(verticalArrangement = Arrangement.spacedBy(scaled(gap))) {
+            Row(horizontalArrangement = Arrangement.spacedBy(scaled(gap))) {
+                ToolTile(
+                    title = "方程求解",
+                    subtitle = "一元、二元方程",
+                    icon = WatchVectorIcons.Functions,
+                    order = 0,
+                    widthDu = tileWidth,
+                    heightDu = tileHeight,
+                    shown = shown,
+                    animated = animated,
+                    onClick = onEquation,
+                )
+                ToolTile(
+                    title = "函数绘制",
+                    subtitle = "绘制函数图像与函数工具",
+                    icon = WatchVectorIcons.ShowChart,
+                    order = 1,
+                    widthDu = tileWidth,
+                    heightDu = tileHeight,
+                    shown = shown,
+                    animated = animated,
+                    onClick = onGraph,
                 )
             }
-            Spacer(Modifier.height(scaled(labelGap)))
-            Column(verticalArrangement = Arrangement.spacedBy(scaled(gap))) {
-                Row(horizontalArrangement = Arrangement.spacedBy(scaled(gap))) {
-                    ToolTile(
-                        title = "方程求解",
-                        subtitle = "一元、二元方程",
-                        icon = WatchVectorIcons.Functions,
-                        order = 0,
-                        widthDu = tileWidth,
-                        heightDu = tileHeight,
-                        shown = shown,
-                        animated = animated,
-                        onClick = onEquation,
-                    )
-                    ToolTile(
-                        title = "函数绘制",
-                        subtitle = "绘制函数图像与函数工具",
-                        icon = WatchVectorIcons.ShowChart,
-                        order = 1,
-                        widthDu = tileWidth,
-                        heightDu = tileHeight,
-                        shown = shown,
-                        animated = animated,
-                        onClick = onGraph,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(scaled(gap))) {
-                    ToolTile(
-                        title = "单位换算",
-                        subtitle = "长度、质量、温度等",
-                        icon = WatchVectorIcons.Straighten,
-                        order = 2,
-                        widthDu = tileWidth,
-                        heightDu = tileHeight,
-                        shown = shown,
-                        animated = animated,
-                        onClick = onUnits,
-                    )
-                    ToolTile(
-                        title = "汇率换算",
-                        subtitle = "常用货币汇率",
-                        icon = WatchVectorIcons.CurrencyExchange,
-                        order = 3,
-                        widthDu = tileWidth,
-                        heightDu = tileHeight,
-                        shown = shown,
-                        animated = animated,
-                        onClick = onCurrency,
-                    )
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(scaled(gap))) {
+                ToolTile(
+                    title = "单位换算",
+                    subtitle = "长度、质量、温度等",
+                    icon = WatchVectorIcons.Straighten,
+                    order = 2,
+                    widthDu = tileWidth,
+                    heightDu = tileHeight,
+                    shown = shown,
+                    animated = animated,
+                    onClick = onUnits,
+                )
+                ToolTile(
+                    title = "汇率换算",
+                    subtitle = "常用货币汇率",
+                    icon = WatchVectorIcons.CurrencyExchange,
+                    order = 3,
+                    widthDu = tileWidth,
+                    heightDu = tileHeight,
+                    shown = shown,
+                    animated = animated,
+                    onClick = onCurrency,
+                )
             }
         }
     }
@@ -185,7 +171,7 @@ private fun ToolTile(
         ) {
             Box(
                 modifier = Modifier
-                    .size(scaled(22f))
+                    .size(scaled(25f))
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
@@ -194,14 +180,14 @@ private fun ToolTile(
                     imageVector = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(scaled(14f)),
+                    modifier = Modifier.size(scaled(16f)),
                 )
             }
             Spacer(Modifier.height(scaled(1f)))
             Text(
                 text = title,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = scaledSp(18f),
+                fontSize = scaledSp(19f),
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

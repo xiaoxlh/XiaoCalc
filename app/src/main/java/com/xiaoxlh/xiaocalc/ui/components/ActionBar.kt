@@ -3,7 +3,6 @@ package com.xiaoxlh.xiaocalc.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,18 +24,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.ripple
 import com.xiaoxlh.xiaocalc.adaptive.ArcBar
-import com.xiaoxlh.xiaocalc.adaptive.Disc
 import com.xiaoxlh.xiaocalc.adaptive.LocalWatchMetrics
 import com.xiaoxlh.xiaocalc.adaptive.WatchLayout
 import com.xiaoxlh.xiaocalc.adaptive.Zone
@@ -72,7 +68,6 @@ fun ActionBar(
 ) {
     if (LocalWatchMetrics.current.round) {
         ArcActionBar(
-            zone = zone,
             page = page,
             hapticsEnabled = hapticsEnabled,
             onKey = onKey,
@@ -275,13 +270,13 @@ private fun PageSwitchSegment(
 
 
 /**
- * 圆屏专用的弧形操作带：控件沿表盘圆弧排布、各自按切线方向倾斜（见 [ArcBar]）。
- * 调用方用 weight 让这个 Box 占满「键盘下沿 → 屏幕底部」的剩余高度，
- * [arcTopDu] 就是这块区域起始的 y 坐标。
+ * 圆屏专用的弧形操作带：每个控件本身就是一枚环形扇段键（上下边为同心圆弧、与屏幕边缘平行），
+ * 整排读起来是一条弯的按钮带（几何见 [ArcBar]）。
+ * 调用方用 weight 让这个 Box 占满「键盘下沿 → 屏幕底部」的剩余高度，[arcTopDu] 是这块区域
+ * 起始的 y 坐标（= 键盘下沿）。
  */
 @Composable
 private fun ArcActionBar(
-    zone: Zone,
     page: KeypadPage,
     hapticsEnabled: Boolean,
     onKey: (CalcKey) -> Unit,
@@ -292,111 +287,74 @@ private fun ArcActionBar(
     modifier: Modifier = Modifier,
 ) {
     val hasTools = onTools != null
-    // 弧带上所有键等宽等高（4 键 48du / 3 键 54du），整排读作一条圆弧带
-    val widths = remember(hasTools) { ArcBar.widths(if (hasTools) 4 else 3) }
-    val slots = remember(hasTools) { ArcBar.slots(widths) }
+    val sectors = remember(hasTools) { ArcBar.sectors(if (hasTools) 4 else 3) }
     val haptics = rememberKeyHaptics(hapticsEnabled)
-    val trackHalfSweep = if (hasTools) ArcBar.TRACK_HALF_SWEEP_FOUR_DEG else ArcBar.TRACK_HALF_SWEEP_THREE_DEG
+    val container = MaterialTheme.colorScheme.surfaceContainerHigh
+    val content = MaterialTheme.colorScheme.onSurface
     Box(modifier = modifier.fillMaxWidth()) {
-        // 弧形底轨（dock）：一条贴表盘下沿的圆头弧带，把四个键连成一条连续的「带子」
-        ArcDockTrack(arcTopDu = arcTopDu, halfSweepDeg = trackHalfSweep, modifier = Modifier.fillMaxSize())
-        slots.forEachIndexed { index, slot ->
-            Box(
-                modifier = Modifier
-                    .offset(
-                        x = scaled(slot.centerX - slot.widthDu / 2f),
-                        y = scaled(slot.centerY - zone.height / 2f - arcTopDu),
-                    )
-                    .graphicsLayer { rotationZ = slot.rotationDeg },
+        ArcKeyButton(
+            sector = sectors[0],
+            arcTopDu = arcTopDu,
+            containerColor = container,
+            contentColor = content,
+            hapticsEnabled = hapticsEnabled,
+            onClick = { onKey(CalcKey.Clear) },
+            onClickLabel = "清空",
+        ) {
+            Text(
+                text = "C",
+                color = content,
+                fontSize = scaledSp(24f),
+                fontWeight = FontWeight.Bold,
+                style = NumTextStyle,
+                maxLines = 1,
+            )
+        }
+        ArcKeyButton(
+            sector = sectors[1],
+            arcTopDu = arcTopDu,
+            containerColor = container,
+            contentColor = content,
+            hapticsEnabled = hapticsEnabled,
+            onClick = { onKey(CalcKey.Backspace) },
+            onClickLabel = "退格",
+        ) {
+            Icon(
+                imageVector = Backspace,
+                contentDescription = null,
+                tint = content,
+                modifier = Modifier.size(scaled(19f)),
+            )
+        }
+        ArcPageSwitch(
+            sector = sectors[2],
+            arcTopDu = arcTopDu,
+            page = page,
+            hapticsEnabled = hapticsEnabled,
+            onSelectPage = onSelectPage,
+        )
+        if (onTools != null) {
+            val toolsContainer = if (toolsOpen) MaterialTheme.colorScheme.primary else container
+            val toolsContent = if (toolsOpen) MaterialTheme.colorScheme.onPrimary else content
+            ArcKeyButton(
+                sector = sectors[3],
+                arcTopDu = arcTopDu,
+                containerColor = toolsContainer,
+                contentColor = toolsContent,
+                hapticsEnabled = hapticsEnabled,
+                onClick = {
+                    haptics(false)
+                    onTools()
+                },
+                onClickLabel = if (toolsOpen) "收起工具" else "工具",
             ) {
-                when (index) {
-                    0 -> CalcKeyButton(
-                        key = CalcKey.Clear,
-                        widthDu = slot.widthDu,
-                        heightDu = zone.height,
-                        hapticsEnabled = hapticsEnabled,
-                        onKey = onKey,
-                        glyphOverride = "C",
-                        // 清空是低频操作：用中性容器色，红色只留给「=」这个主操作
-                        containerOverride = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentOverride = MaterialTheme.colorScheme.onSurface,
-                        fontWeightOverride = FontWeight.Bold,
-                    )
-                    1 -> CalcKeyButton(
-                        key = CalcKey.Backspace,
-                        widthDu = slot.widthDu,
-                        heightDu = zone.height,
-                        hapticsEnabled = hapticsEnabled,
-                        onKey = onKey,
-                        icon = Backspace,
-                        // 落在弧形底轨上：与 C / 工具同用高一档的容器色才看得出来
-                        containerOverride = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    )
-                    2 -> PageSwitch(
-                        page = page,
-                        widthDu = slot.widthDu,
-                        heightDu = zone.height,
-                        hapticsEnabled = hapticsEnabled,
-                        onSelectPage = onSelectPage,
-                        labelFontSp = 10.5f,
-                    )
-                    else -> if (onTools != null) {
-                        CalcKeyButton(
-                            key = CalcKey.PageMain,
-                            widthDu = slot.widthDu,
-                            heightDu = zone.height,
-                            hapticsEnabled = hapticsEnabled,
-                            onKey = {
-                                haptics(false)
-                                onTools()
-                            },
-                            icon = WatchVectorIcons.Apps,
-                            description = if (toolsOpen) "收起工具" else "工具",
-                            shape = RoundedCornerShape(percent = CHIP_CORNER_PERCENT),
-                            containerOverride = if (toolsOpen) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
-                            contentOverride = if (toolsOpen) {
-                                MaterialTheme.colorScheme.onPrimary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                        )
-                    }
-                }
+                Icon(
+                    imageVector = WatchVectorIcons.Apps,
+                    contentDescription = null,
+                    tint = toolsContent,
+                    modifier = Modifier.size(scaled(19f)),
+                )
             }
         }
-    }
-}
-
-/**
- * 圆屏弧形底轨（dock）：贴表盘下沿的一段圆头弧带，垫在弧带上的控件后面，
- * 让一排控件读起来是一条连续的「带子」（见 [ArcBar]）。
- * [arcTopDu] 为调用方给这块区域分配的起始 y（= 键盘下沿）。
- */
-@Composable
-internal fun ArcDockTrack(
-    arcTopDu: Float,
-    halfSweepDeg: Float,
-    modifier: Modifier = Modifier,
-) {
-    val color = MaterialTheme.colorScheme.surfaceContainer
-    val radius = scaled(ArcBar.RADIUS_DU)
-    val thickness = scaled(ArcBar.TRACK_THICKNESS_DU)
-    val centerX = scaled(Disc.CENTER)
-    val centerY = scaled(Disc.CENTER - arcTopDu)
-    Canvas(modifier = modifier) {
-        val r = radius.toPx()
-        drawArc(
-            color = color,
-            startAngle = 90f - halfSweepDeg,
-            sweepAngle = halfSweepDeg * 2f,
-            useCenter = false,
-            topLeft = Offset(centerX.toPx() - r, centerY.toPx() - r),
-            size = Size(r * 2f, r * 2f),
-            style = Stroke(width = thickness.toPx(), cap = StrokeCap.Round),
-        )
     }
 }

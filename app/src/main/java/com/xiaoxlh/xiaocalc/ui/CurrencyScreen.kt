@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,7 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,7 +51,8 @@ import com.xiaoxlh.xiaocalc.calc.MainKeypad
 import com.xiaoxlh.xiaocalc.calc.RateStatus
 import com.xiaoxlh.xiaocalc.data.RateSource
 import com.xiaoxlh.xiaocalc.design.Motion
-import com.xiaoxlh.xiaocalc.ui.components.ArcDockTrack
+import com.xiaoxlh.xiaocalc.design.NumTextStyle
+import com.xiaoxlh.xiaocalc.ui.components.ArcKeyButton
 import com.xiaoxlh.xiaocalc.ui.components.CalcDisplay
 import com.xiaoxlh.xiaocalc.ui.components.CalcKeyButton
 import com.xiaoxlh.xiaocalc.ui.components.ChipEmphasis
@@ -209,7 +211,6 @@ fun CurrencyScreen(
             )
             if (metrics.round) {
                 CurrencyArcBar(
-                    zone = layout.actionRow,
                     hapticsEnabled = hapticsEnabled,
                     onClear = state::clear,
                     onBackspace = state::backspace,
@@ -359,11 +360,10 @@ private fun WideButton(label: String, width: Float, onClick: () -> Unit, accent:
 }
 
 /**
- * 圆屏专用的弧形操作带（3 个等宽控件）：清空 / 退格 / 更新汇率，沿表盘圆弧排布。
+ * 圆屏专用的弧形操作带（3 枚环形扇段键）：清空 / 退格 / 更新汇率，与主计算器同一条弧带。
  */
 @Composable
 private fun CurrencyArcBar(
-    zone: Zone,
     hapticsEnabled: Boolean,
     onClear: () -> Unit,
     onBackspace: () -> Unit,
@@ -371,60 +371,59 @@ private fun CurrencyArcBar(
     arcTopDu: Float,
     modifier: Modifier = Modifier,
 ) {
-    val haptics = rememberKeyHaptics(hapticsEnabled)
-    val widths = remember { ArcBar.widths(3) }
-    val slots = remember { ArcBar.slots(widths) }
+    val sectors = remember { ArcBar.sectors(3) }
+    val container = MaterialTheme.colorScheme.surfaceContainerHigh
+    val content = MaterialTheme.colorScheme.onSurface
     Box(modifier = modifier.fillMaxWidth()) {
-        // 与主计算器 / 单位页同一条弧形底轨
-        ArcDockTrack(
+        ArcKeyButton(
+            sector = sectors[0],
             arcTopDu = arcTopDu,
-            halfSweepDeg = ArcBar.TRACK_HALF_SWEEP_THREE_DEG,
-            modifier = Modifier.fillMaxSize(),
-        )
-        slots.forEachIndexed { index, slot ->
-            Box(
-                modifier = Modifier
-                    .offset(
-                        x = scaled(slot.centerX - slot.widthDu / 2f),
-                        y = scaled(slot.centerY - zone.height / 2f - arcTopDu),
-                    )
-                    .graphicsLayer { rotationZ = slot.rotationDeg },
-            ) {
-                when (index) {
-                    0 -> CalcKeyButton(
-                        key = CalcKey.Clear,
-                        widthDu = slot.widthDu,
-                        heightDu = zone.height,
-                        hapticsEnabled = hapticsEnabled,
-                        onKey = { haptics(false); onClear() },
-                        glyphOverride = "C",
-                        containerOverride = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentOverride = MaterialTheme.colorScheme.onSurface,
-                        fontWeightOverride = FontWeight.Bold,
-                    )
-                    1 -> CalcKeyButton(
-                        key = CalcKey.Backspace,
-                        widthDu = slot.widthDu,
-                        heightDu = zone.height,
-                        hapticsEnabled = hapticsEnabled,
-                        onKey = { haptics(false); onBackspace() },
-                        icon = WatchVectorIcons.Backspace,
-                        // 落在弧形底轨上：与 C 同用高一档的容器色才看得出来
-                        containerOverride = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    )
-                    else -> CalcKeyButton(
-                        key = CalcKey.PageMain,
-                        widthDu = slot.widthDu,
-                        heightDu = zone.height,
-                        hapticsEnabled = hapticsEnabled,
-                        onKey = { haptics(true); onRefresh() },
-                        icon = WatchVectorIcons.Refresh,
-                        description = "更新汇率",
-                        containerOverride = MaterialTheme.colorScheme.primary,
-                        contentOverride = MaterialTheme.colorScheme.onPrimary,
-                    )
-                }
-            }
+            containerColor = container,
+            contentColor = content,
+            hapticsEnabled = hapticsEnabled,
+            onClick = onClear,
+            onClickLabel = "清空",
+        ) {
+            Text(
+                text = "C",
+                color = content,
+                fontSize = scaledSp(24f),
+                fontWeight = FontWeight.Bold,
+                style = NumTextStyle,
+                maxLines = 1,
+            )
+        }
+        ArcKeyButton(
+            sector = sectors[1],
+            arcTopDu = arcTopDu,
+            containerColor = container,
+            contentColor = content,
+            hapticsEnabled = hapticsEnabled,
+            onClick = onBackspace,
+            onClickLabel = "退格",
+        ) {
+            Icon(
+                imageVector = WatchVectorIcons.Backspace,
+                contentDescription = null,
+                tint = content,
+                modifier = Modifier.size(scaled(19f)),
+            )
+        }
+        ArcKeyButton(
+            sector = sectors[2],
+            arcTopDu = arcTopDu,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            hapticsEnabled = hapticsEnabled,
+            onClick = onRefresh,
+            onClickLabel = "更新汇率",
+        ) {
+            Icon(
+                imageVector = WatchVectorIcons.Refresh,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(scaled(20f)),
+            )
         }
     }
 }
