@@ -1,5 +1,11 @@
 package com.xiaoxlh.xiaocalc.calc
 
+import androidx.compose.ui.graphics.Color
+import com.xiaoxlh.xiaocalc.design.colorSchemeFor
+import com.xiaoxlh.xiaocalc.design.contrastRatio
+import com.xiaoxlh.xiaocalc.design.onOperator
+import com.xiaoxlh.xiaocalc.design.operatorContainer
+import com.xiaoxlh.xiaocalc.design.relativeLuminance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,6 +57,30 @@ class ThemeColorTest {
                 "${theme.label}：容器 ${theme.accentContainer.toString(16)} 上的文字对比度只有" +
                     " ${"%.2f".format(ratio)}:1，低于 4.5:1",
                 ratio >= 4.5,
+            )
+        }
+    }
+
+    @Test
+    fun `运算符键提亮一档后仍然可读且比原容器色更亮`() {
+        val specs = ThemeColor.entries.map { it.spec() } +
+            (0 until 360 step 15).map { customThemeSpec(argbOf(Hsl(it.toFloat(), 0.85f, 0.62f))) }
+        for (spec in specs) {
+            val scheme = colorSchemeFor(spec)
+            val bg = scheme.operatorContainer
+            val fg = scheme.onOperator
+            val ratio = contrastRatio(fg, bg)
+            assertTrue(
+                "${spec.label}：运算符键文字对比度 ${"%.2f".format(ratio)}:1，低于 4.5:1",
+                ratio >= 4.5,
+            )
+            assertTrue(
+                "${spec.label}：提亮后的运算符底应当比主题容器更亮",
+                relativeLuminance(bg) > relativeLuminance(Color(spec.container)),
+            )
+            assertTrue(
+                "${spec.label}：运算符底仍应比强调色暗，不能抢过「=」",
+                relativeLuminance(bg) < relativeLuminance(Color(spec.accent)),
             )
         }
     }

@@ -55,6 +55,7 @@ import com.xiaoxlh.xiaocalc.ui.SettingsScreen
 import com.xiaoxlh.xiaocalc.ui.ThemeScreen
 import com.xiaoxlh.xiaocalc.ui.UnitsScreen
 import com.xiaoxlh.xiaocalc.ui.WelcomeScreen
+import com.xiaoxlh.xiaocalc.ui.WideSidePanel
 import com.xiaoxlh.xiaocalc.ui.components.LocalRotaryHub
 import com.xiaoxlh.xiaocalc.ui.components.RotaryHub
 import com.xiaoxlh.xiaocalc.ui.components.RotaryProbe
@@ -144,8 +145,15 @@ private fun XiaoCalcApp(stores: Stores, welcomeCompleted: Boolean) {
     val rotaryHub = LocalRotaryHub.current
     SideEffect { rotaryHub.currentPage = page }
 
+    // 宽窗（WSA 最大化 / 桌面窗口）才用得到的右侧常驻栏；欢迎页与历史页不显示
+    val widePanel: (@Composable () -> Unit)? = if (page != AppPage.WELCOME && page != AppPage.HISTORY) {
+        { WideSidePanel(controller = controller, onNavigate = { page = it }) }
+    } else {
+        null
+    }
+
     XiaoCalcTheme(theme = controller.settings.themeSpec()) {
-        WatchFrame {
+        WatchFrame(widePanel = widePanel) {
             AnimatedContent(
                 targetState = page,
                 transitionSpec = {

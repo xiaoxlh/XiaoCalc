@@ -52,6 +52,8 @@ import com.xiaoxlh.xiaocalc.calc.KeypadPage
 import com.xiaoxlh.xiaocalc.calc.keypadFor
 import com.xiaoxlh.xiaocalc.design.Motion
 import com.xiaoxlh.xiaocalc.design.NumTextStyle
+import com.xiaoxlh.xiaocalc.design.onOperator
+import com.xiaoxlh.xiaocalc.design.operatorContainer
 import com.xiaoxlh.xiaocalc.design.surfaceContainerHighest
 
 @Composable
@@ -252,7 +254,7 @@ private fun labelFontDu(key: CalcKey, shortestDu: Float): Float = when (key.labe
 internal fun keyContainerColor(key: CalcKey): Color = when (key.kind) {
     KeyKind.DIGIT -> MaterialTheme.colorScheme.surfaceContainerHighest
 
-    KeyKind.OPERATOR -> MaterialTheme.colorScheme.secondaryContainer
+    KeyKind.OPERATOR -> MaterialTheme.colorScheme.operatorContainer
 
     KeyKind.FUNCTION -> MaterialTheme.colorScheme.surfaceContainerHigh
 
@@ -264,7 +266,7 @@ internal fun keyContainerColor(key: CalcKey): Color = when (key.kind) {
 @Composable
 internal fun keyContentColor(key: CalcKey): Color = when (key.kind) {
     KeyKind.DIGIT -> MaterialTheme.colorScheme.onSurface
-    KeyKind.OPERATOR -> MaterialTheme.colorScheme.onSecondaryContainer
+    KeyKind.OPERATOR -> MaterialTheme.colorScheme.onOperator
     KeyKind.FUNCTION -> MaterialTheme.colorScheme.onSurface
     KeyKind.EQUALS -> MaterialTheme.colorScheme.onSecondary
     KeyKind.ACTION -> MaterialTheme.colorScheme.onSurface

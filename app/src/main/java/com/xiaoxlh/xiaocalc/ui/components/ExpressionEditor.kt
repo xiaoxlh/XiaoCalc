@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import com.xiaoxlh.xiaocalc.adaptive.scaled
 import com.xiaoxlh.xiaocalc.adaptive.scaledSp
 import com.xiaoxlh.xiaocalc.design.NumTextStyle
+import com.xiaoxlh.xiaocalc.design.onOperator
+import com.xiaoxlh.xiaocalc.design.operatorContainer
 import com.xiaoxlh.xiaocalc.design.surfaceContainerHighest
 
 /**
@@ -310,29 +312,29 @@ private fun EditorKeypad(onInsert: (String) -> Unit, onBackspace: () -> Unit, al
                         "÷" -> EditorKey(
                             label = label,
                             role = "除",
-                            container = MaterialTheme.colorScheme.secondaryContainer,
-                            content = MaterialTheme.colorScheme.onSecondaryContainer,
+                            container = MaterialTheme.colorScheme.operatorContainer,
+                            content = MaterialTheme.colorScheme.onOperator,
                             onClick = { onInsert("/") },
                         )
                         "×" -> EditorKey(
                             label = label,
                             role = "乘",
-                            container = MaterialTheme.colorScheme.secondaryContainer,
-                            content = MaterialTheme.colorScheme.onSecondaryContainer,
+                            container = MaterialTheme.colorScheme.operatorContainer,
+                            content = MaterialTheme.colorScheme.onOperator,
                             onClick = { onInsert("*") },
                         )
                         "−" -> EditorKey(
                             label = label,
                             role = "减",
-                            container = MaterialTheme.colorScheme.secondaryContainer,
-                            content = MaterialTheme.colorScheme.onSecondaryContainer,
+                            container = MaterialTheme.colorScheme.operatorContainer,
+                            content = MaterialTheme.colorScheme.onOperator,
                             onClick = { onInsert("-") },
                         )
                         "+" -> EditorKey(
                             label = label,
                             role = "加",
-                            container = MaterialTheme.colorScheme.secondaryContainer,
-                            content = MaterialTheme.colorScheme.onSecondaryContainer,
+                            container = MaterialTheme.colorScheme.operatorContainer,
+                            content = MaterialTheme.colorScheme.onOperator,
                             onClick = { onInsert("+") },
                         )
                         "(", ")", "x", ".", "%" -> EditorKey(

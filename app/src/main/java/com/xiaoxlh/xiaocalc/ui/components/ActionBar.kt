@@ -1,47 +1,49 @@
 package com.xiaoxlh.xiaocalc.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.wear.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.padding
-import androidx.wear.compose.material3.Text
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextOverflow
-import com.xiaoxlh.xiaocalc.adaptive.scaledSp
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.size
-import androidx.wear.compose.material3.ripple
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.Role
-import com.xiaoxlh.xiaocalc.design.Motion
-import com.xiaoxlh.xiaocalc.design.NumTextStyle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.ripple
 import com.xiaoxlh.xiaocalc.adaptive.WatchLayout
 import com.xiaoxlh.xiaocalc.adaptive.Zone
 import com.xiaoxlh.xiaocalc.adaptive.scaled
+import com.xiaoxlh.xiaocalc.adaptive.scaledSp
 import com.xiaoxlh.xiaocalc.calc.CalcKey
 import com.xiaoxlh.xiaocalc.calc.KeypadPage
+import com.xiaoxlh.xiaocalc.design.Motion
+import com.xiaoxlh.xiaocalc.design.NumTextStyle
 import com.xiaoxlh.xiaocalc.ui.components.WatchVectorIcons.Backspace
+
+// 底部操作行的宽度权重：C 与退格最常用给满权重，分段开关要放下两个标签略宽，
+// 工具是纯图标键可以窄一点。
+private const val WEIGHT_CLEAR = 1.1f
+private const val WEIGHT_BACKSPACE = 1.1f
+private const val WEIGHT_SWITCH = 1.45f
+private const val WEIGHT_TOOLS = 0.9f
 
 @Composable
 fun ActionBar(
@@ -56,12 +58,15 @@ fun ActionBar(
 
     toolsOpen: Boolean = false,
 ) {
-    val items = WatchLayout.ACTION_ITEMS
+    val hasTools = onTools != null
     val gap = scaled(WatchLayout.KEY_GAP)
-    val itemWidth = (zone.maxWidth - (items - 1) * WatchLayout.KEY_GAP) / items
-    // 按使用频率分配宽度：清空与退格最常用，给它们更大的命中区
-    val wideWidth = itemWidth * 1.15f
-    val narrowWidth = itemWidth * 0.85f
+    val weightSum = WEIGHT_CLEAR + WEIGHT_BACKSPACE + WEIGHT_SWITCH + if (hasTools) WEIGHT_TOOLS else 0f
+    val slots = if (hasTools) 4 else 3
+    val unit = (zone.maxWidth - (slots - 1) * WatchLayout.KEY_GAP) / weightSum
+    val clearWidth = unit * WEIGHT_CLEAR
+    val backspaceWidth = unit * WEIGHT_BACKSPACE
+    val switchWidth = unit * WEIGHT_SWITCH
+    val toolsWidth = unit * WEIGHT_TOOLS
     val toolsHaptics = rememberKeyHaptics(hapticsEnabled)
 
     Box(
@@ -73,7 +78,7 @@ fun ActionBar(
         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
             CalcKeyButton(
                 key = CalcKey.Clear,
-                widthDu = wideWidth,
+                widthDu = clearWidth,
                 heightDu = zone.height,
                 hapticsEnabled = hapticsEnabled,
                 onKey = onKey,
@@ -85,40 +90,23 @@ fun ActionBar(
             )
             CalcKeyButton(
                 key = CalcKey.Backspace,
-                widthDu = wideWidth,
+                widthDu = backspaceWidth,
                 heightDu = zone.height,
                 hapticsEnabled = hapticsEnabled,
                 onKey = onKey,
                 icon = Backspace,
             )
-            if (onTools == null) {
-                PageChip(
-                    label = "123",
-                    selected = page == KeypadPage.MAIN,
-                    widthDu = narrowWidth,
-                    heightDu = zone.height,
-                    hapticsEnabled = hapticsEnabled,
-                    onClick = { onSelectPage(KeypadPage.MAIN) },
-                )
-                PageChip(
-                    label = "fx",
-                    selected = page == KeypadPage.FUNCTIONS,
-                    widthDu = narrowWidth,
-                    heightDu = zone.height,
-                    hapticsEnabled = hapticsEnabled,
-                    onClick = { onSelectPage(KeypadPage.FUNCTIONS) },
-                )
-            } else {
-                PageToggleChip(
-                    page = page,
-                    widthDu = narrowWidth,
-                    heightDu = zone.height,
-                    hapticsEnabled = hapticsEnabled,
-                    onSelectPage = onSelectPage,
-                )
+            PageSwitch(
+                page = page,
+                widthDu = switchWidth,
+                heightDu = zone.height,
+                hapticsEnabled = hapticsEnabled,
+                onSelectPage = onSelectPage,
+            )
+            if (onTools != null) {
                 CalcKeyButton(
                     key = CalcKey.PageMain,
-                    widthDu = narrowWidth,
+                    widthDu = toolsWidth,
                     heightDu = zone.height,
                     hapticsEnabled = hapticsEnabled,
                     onKey = {
@@ -144,8 +132,12 @@ fun ActionBar(
     }
 }
 
+/**
+ * 数字页 / 函数页的分段开关：外框是一枚胶囊，滑动的滑块标出当前所在页，
+ * 两个标签同时可见——不再需要一个压在角落的小角标来提示「另一页」。
+ */
 @Composable
-private fun PageToggleChip(
+private fun PageSwitch(
     page: KeypadPage,
     widthDu: Float,
     heightDu: Float,
@@ -153,134 +145,99 @@ private fun PageToggleChip(
     onSelectPage: (KeypadPage) -> Unit,
 ) {
     val haptics = rememberKeyHaptics(hapticsEnabled)
-    val target = if (page == KeypadPage.MAIN) KeypadPage.FUNCTIONS else KeypadPage.MAIN
-    val currentLabel = if (page == KeypadPage.MAIN) "123" else "fx"
-    val otherLabel = if (target == KeypadPage.MAIN) "123" else "fx"
-
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.93f else 1f,
-        animationSpec = Motion.press(),
-        label = "pageChipScale",
+    val onMain = page == KeypadPage.MAIN
+    val inset = 2f
+    val thumbWidth = (widthDu - inset * 2f) / 2f
+    // 轨道与 C/⌫/工具 同色，读起来是同一排按钮；滑块用强调色标出当前页。
+    val fraction by animateFloatAsState(
+        targetValue = if (onMain) 0f else 1f,
+        animationSpec = tween(Motion.DURATION_SHORT4, easing = Motion.StandardDecelerate),
+        label = "pageSwitchThumb",
     )
 
     Box(
         modifier = Modifier
             .width(scaled(widthDu))
             .height(scaled(heightDu))
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
             .clip(RoundedCornerShape(percent = CHIP_CORNER_PERCENT))
-            .background(MaterialTheme.colorScheme.primary)
-            .clickable(
-                interactionSource = interaction,
-                indication = ripple(),
-                role = Role.Button,
-                onClickLabel = "当前是$currentLabel 页，切换到$otherLabel",
-                onClick = {
-                    haptics(false)
-                    onSelectPage(target)
-                },
-            ),
-        contentAlignment = Alignment.Center,
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
-        AnimatedContent(
-            targetState = currentLabel,
-            transitionSpec = {
-                (
-                    fadeIn(tween(Motion.DURATION_SHORT3, delayMillis = SWAP_STAGGER_MS)) +
-                        scaleIn(
-                            initialScale = 0.72f,
-                            animationSpec = tween(Motion.DURATION_SHORT4, delayMillis = SWAP_STAGGER_MS),
-                        )
-                    ).togetherWith(
-                    fadeOut(tween(Motion.DURATION_SHORT2)) +
-                        scaleOut(targetScale = 0.72f, animationSpec = tween(Motion.DURATION_SHORT3)),
-                )
-            },
-            label = "pageChipLabel",
-        ) { label ->
-            Text(
-                text = label,
-                color = MaterialTheme.colorScheme.onPrimary,
-                fontSize = scaledSp(16f),
-                fontWeight = FontWeight.Bold,
-                style = NumTextStyle,
-                maxLines = 1,
-            )
-        }
         Box(
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = scaled(3f), bottom = scaled(3f))
-                .clip(RoundedCornerShape(scaled(5f)))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(horizontal = scaled(3f), vertical = scaled(0.5f)),
-        ) {
-            AnimatedContent(
-                targetState = otherLabel,
-                transitionSpec = {
-                    (
-                        fadeIn(tween(Motion.DURATION_SHORT3, delayMillis = SWAP_STAGGER_MS)) +
-                            scaleIn(
-                                initialScale = 1.35f,
-                                animationSpec = tween(Motion.DURATION_SHORT4, delayMillis = SWAP_STAGGER_MS),
-                            )
-                        ).togetherWith(
-                        fadeOut(tween(Motion.DURATION_SHORT2)) +
-                            scaleOut(targetScale = 1.35f, animationSpec = tween(Motion.DURATION_SHORT3)),
-                    )
-                },
-                label = "pageChipBadge",
-            ) { label ->
-                Text(
-                    text = label,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = scaledSp(11f),
-                    fontWeight = FontWeight.Bold,
-                    style = NumTextStyle,
-                    maxLines = 1,
-                )
-            }
+                .offset(x = scaled(inset + thumbWidth * fraction), y = scaled(inset))
+                .width(scaled(thumbWidth))
+                .height(scaled(heightDu - inset * 2f))
+                .clip(RoundedCornerShape(percent = CHIP_CORNER_PERCENT))
+                .background(MaterialTheme.colorScheme.primary),
+        )
+        Row(modifier = Modifier.fillMaxSize()) {
+            PageSwitchSegment(
+                label = "123",
+                selected = onMain,
+                hapticsEnabled = hapticsEnabled,
+                onClick = { onSelectPage(KeypadPage.MAIN) },
+                modifier = Modifier.weight(1f),
+            )
+            PageSwitchSegment(
+                label = "fx",
+                selected = !onMain,
+                hapticsEnabled = hapticsEnabled,
+                onClick = { onSelectPage(KeypadPage.FUNCTIONS) },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
 
-private const val SWAP_STAGGER_MS = 40
 @Composable
-private fun PageChip(
+private fun PageSwitchSegment(
     label: String,
     selected: Boolean,
-    widthDu: Float,
-    heightDu: Float,
     hapticsEnabled: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val haptics = rememberKeyHaptics(hapticsEnabled)
-    CalcKeyButton(
-        key = if (label == "123") CalcKey.PageMain else CalcKey.PageFunctions,
-        widthDu = widthDu,
-        heightDu = heightDu,
-        hapticsEnabled = hapticsEnabled,
-        onKey = {
-            haptics(false)
-            onClick()
-        },
-        glyphOverride = label,
-        shape = RoundedCornerShape(percent = CHIP_CORNER_PERCENT),
-        fontWeightOverride = if (selected) FontWeight.Bold else FontWeight.Medium,
-        containerOverride = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        },
-        contentOverride = if (selected) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = Motion.press(),
+        label = "pageSwitchSegmentScale",
     )
+    val color by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(Motion.DURATION_SHORT3),
+        label = "pageSwitchSegmentColor",
+    )
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .selectable(
+                selected = selected,
+                interactionSource = interaction,
+                indication = ripple(),
+                role = Role.Tab,
+                onClick = {
+                    if (!selected) {
+                        haptics(false)
+                        onClick()
+                    }
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = color,
+            fontSize = scaledSp(11.5f),
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            style = NumTextStyle,
+            maxLines = 1,
+        )
+    }
 }
