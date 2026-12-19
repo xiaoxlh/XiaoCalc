@@ -72,9 +72,11 @@ data class WatchLayout(
         const val DISPLAY_CHIP_GAP = 7f
         private const val R_HEADER_TOP = 16f
         private const val R_HEADER_HEIGHT = 40f
-        private const val R_DISPLAY_TOP = 60f
-        private const val R_DISPLAY_HEIGHT = 64f
-        private const val R_KEYPAD_TOP = 128f
+        // 圆屏底栏改成贴边的环形扇段后，键盘下方多出约 12du 的空隙：
+        // 键盘整体下移 6du（键高不变），省下的纵向预算给显示区（64 → 74），结果字号跟着变大。
+        private const val R_DISPLAY_TOP = 58f
+        private const val R_DISPLAY_HEIGHT = 74f
+        private const val R_KEYPAD_TOP = 134f
         private const val R_KEYPAD_HEIGHT = 164f
         private const val R_ACTION_TOP = 310f
         private const val R_ACTION_HEIGHT = 42f

@@ -188,4 +188,4 @@ private data class ResultVisual(val text: String, val isError: Boolean)
 internal const val EXPRESSION_ROW_DU = 24f
 internal const val EXPRESSION_MAX_FONT_DU = EXPRESSION_ROW_DU / MISANS_LINE_HEIGHT_RATIO
 
-private const val ERROR_MAX_FONT_DU = 28f
+private const val ERROR_MAX_FONT_DU = 32f
