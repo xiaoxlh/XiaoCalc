@@ -207,8 +207,8 @@ fun CalcKeyButton(
         val fontSize = fontSizeOverride ?: scaledSp(
             labelFontDu(key, minOf(widthDu, heightDu)),
         )
-        val weight = fontWeightOverride
-            ?: if (key.kind == KeyKind.EQUALS) FontWeight.Bold else FontWeight.Medium
+        // 所有按键符号统一加粗：数字与运算符按压力度一致（「=」用主色区分，不再靠字重）
+        val weight = fontWeightOverride ?: FontWeight.Bold
         if (trailingIcon == null) {
             Text(
                 text = text,

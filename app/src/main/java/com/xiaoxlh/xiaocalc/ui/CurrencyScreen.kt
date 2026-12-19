@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -29,9 +30,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.xiaoxlh.xiaocalc.adaptive.ArcBar
 import com.xiaoxlh.xiaocalc.adaptive.LocalWatchMetrics
 import com.xiaoxlh.xiaocalc.adaptive.WatchLayout
 import com.xiaoxlh.xiaocalc.adaptive.Zone
@@ -203,15 +206,27 @@ fun CurrencyScreen(
                 keysOverride = if (keypadPage == KeypadPage.MAIN) MainKeypad else null,
                 iconOverrides = KEYPAD_ICON_OVERRIDES,
             )
-            Spacer(Modifier.height(scaled(layout.actionRow.top - layout.keypad.bottom)))
-            CurrencyActionBar(
-                zone = layout.actionRow,
-                hapticsEnabled = hapticsEnabled,
-                onClear = state::clear,
-                onBackspace = state::backspace,
-                onRefresh = { refreshTick++ },
-            )
-            Spacer(Modifier.weight(1f))
+            if (metrics.round) {
+                CurrencyArcBar(
+                    zone = layout.actionRow,
+                    hapticsEnabled = hapticsEnabled,
+                    onClear = state::clear,
+                    onBackspace = state::backspace,
+                    onRefresh = { refreshTick++ },
+                    arcTopDu = layout.keypad.bottom,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                Spacer(Modifier.height(scaled(layout.actionRow.top - layout.keypad.bottom)))
+                CurrencyActionBar(
+                    zone = layout.actionRow,
+                    hapticsEnabled = hapticsEnabled,
+                    onClear = state::clear,
+                    onBackspace = state::backspace,
+                    onRefresh = { refreshTick++ },
+                )
+                Spacer(Modifier.weight(1f))
+            }
         }
         AnimatedVisibility(
             visible = pickerOpen,
@@ -342,6 +357,69 @@ private fun WideButton(label: String, width: Float, onClick: () -> Unit, accent:
     )
 }
 
+/**
+ * 圆屏专用的弧形操作带（3 个等宽控件）：清空 / 退格 / 更新汇率，沿表盘圆弧排布。
+ */
+@Composable
+private fun CurrencyArcBar(
+    zone: Zone,
+    hapticsEnabled: Boolean,
+    onClear: () -> Unit,
+    onBackspace: () -> Unit,
+    onRefresh: () -> Unit,
+    arcTopDu: Float,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberKeyHaptics(hapticsEnabled)
+    val widths = remember { ArcBar.widths(List(3) { 1f }, ArcBar.SPAN_THREE_DU) }
+    val slots = remember { ArcBar.slots(widths) }
+    Box(modifier = modifier.fillMaxWidth()) {
+        slots.forEachIndexed { index, slot ->
+            Box(
+                modifier = Modifier
+                    .offset(
+                        x = scaled(slot.centerX - slot.widthDu / 2f),
+                        y = scaled(slot.centerY - zone.height / 2f - arcTopDu),
+                    )
+                    .graphicsLayer { rotationZ = slot.rotationDeg },
+            ) {
+                when (index) {
+                    0 -> CalcKeyButton(
+                        key = CalcKey.Clear,
+                        widthDu = slot.widthDu,
+                        heightDu = zone.height,
+                        hapticsEnabled = hapticsEnabled,
+                        onKey = { haptics(false); onClear() },
+                        glyphOverride = "C",
+                        containerOverride = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentOverride = MaterialTheme.colorScheme.onSurface,
+                        fontWeightOverride = FontWeight.Bold,
+                    )
+                    1 -> CalcKeyButton(
+                        key = CalcKey.Backspace,
+                        widthDu = slot.widthDu,
+                        heightDu = zone.height,
+                        hapticsEnabled = hapticsEnabled,
+                        onKey = { haptics(false); onBackspace() },
+                        icon = WatchVectorIcons.Backspace,
+                    )
+                    else -> CalcKeyButton(
+                        key = CalcKey.PageMain,
+                        widthDu = slot.widthDu,
+                        heightDu = zone.height,
+                        hapticsEnabled = hapticsEnabled,
+                        onKey = { haptics(true); onRefresh() },
+                        icon = WatchVectorIcons.Refresh,
+                        description = "更新汇率",
+                        containerOverride = MaterialTheme.colorScheme.primary,
+                        contentOverride = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun CurrencyActionBar(
     zone: Zone,
@@ -367,8 +445,9 @@ private fun CurrencyActionBar(
                 hapticsEnabled = hapticsEnabled,
                 onKey = { haptics(false); onClear() },
                 glyphOverride = "C",
-                containerOverride = MaterialTheme.colorScheme.errorContainer,
-                contentOverride = MaterialTheme.colorScheme.onErrorContainer,
+                // 清空是低频操作：中性容器色（与主键盘 C 一致）
+                containerOverride = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentOverride = MaterialTheme.colorScheme.onSurface,
                 fontWeightOverride = FontWeight.Bold,
             )
             CalcKeyButton(

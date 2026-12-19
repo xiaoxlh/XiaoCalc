@@ -75,7 +75,7 @@ data class WatchLayout(
         private const val R_DISPLAY_TOP = 60f
         private const val R_DISPLAY_HEIGHT = 64f
         private const val R_KEYPAD_TOP = 128f
-        private const val R_KEYPAD_HEIGHT = 178f
+        private const val R_KEYPAD_HEIGHT = 164f
         private const val R_ACTION_TOP = 310f
         private const val R_ACTION_HEIGHT = 42f
         private const val R_CONTENT_TOP = 56f
@@ -95,10 +95,10 @@ data class WatchLayout(
         private const val S_CONTENT_TOP = 62f
         private const val S_CONTENT_HEIGHT = 310f
         // 单位 / 货币页多了一行页标题，数字区压到 70、键盘让出一点高度
-        private const val U2_DISPLAY_TOP = 86f
+        private const val U2_DISPLAY_TOP = 84f
         private const val U2_DISPLAY_HEIGHT = 72f
-        private const val U2_KEYPAD_TOP = 162f
-        private const val U2_KEYPAD_HEIGHT = 144f
+        private const val U2_KEYPAD_TOP = 160f
+        private const val U2_KEYPAD_HEIGHT = 135f
         private const val SU2_DISPLAY_TOP = 88f
         private const val SU2_DISPLAY_HEIGHT = 72f
         private const val SU2_KEYPAD_TOP = 162f

@@ -195,15 +195,27 @@ fun UnitsScreen(
                 angleUnit = settings.angleUnit,
                 iconOverrides = KEYPAD_ICON_OVERRIDES,
             )
-            Spacer(Modifier.height(scaled(layout.actionRow.top - layout.keypad.bottom)))
-            ActionBar(
-                zone = layout.actionRow,
-                page = keypadPage,
-                hapticsEnabled = hapticsEnabled,
-                onKey = converter::onKey,
-                onSelectPage = { keypadPage = it },
-            )
-            Spacer(Modifier.weight(1f))
+            if (metrics.round) {
+                ActionBar(
+                    zone = layout.actionRow,
+                    page = keypadPage,
+                    hapticsEnabled = hapticsEnabled,
+                    onKey = converter::onKey,
+                    onSelectPage = { keypadPage = it },
+                    arcTopDu = layout.keypad.bottom,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                Spacer(Modifier.height(scaled(layout.actionRow.top - layout.keypad.bottom)))
+                ActionBar(
+                    zone = layout.actionRow,
+                    page = keypadPage,
+                    hapticsEnabled = hapticsEnabled,
+                    onKey = converter::onKey,
+                    onSelectPage = { keypadPage = it },
+                )
+                Spacer(Modifier.weight(1f))
+            }
         }
         AnimatedVisibility(
             visible = pickerOpen,

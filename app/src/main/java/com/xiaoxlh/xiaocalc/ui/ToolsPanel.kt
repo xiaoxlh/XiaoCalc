@@ -108,7 +108,7 @@ fun ToolsGrid(
                 Row(horizontalArrangement = Arrangement.spacedBy(scaled(gap))) {
                     ToolTile(
                         title = "单位换算",
-                        subtitle = "长度、质量、温度",
+                        subtitle = "长度、质量、温度等",
                         icon = WatchVectorIcons.Straighten,
                         order = 2,
                         widthDu = tileWidth,

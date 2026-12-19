@@ -246,9 +246,11 @@ class DiscTest {
         for (round in listOf(true, false)) {
             val units = WatchLayout.units(round)
             val equation = WatchLayout.equation(round)
+            // 圆屏底部操作行改沿圆弧排布（见 ArcBar）后需要给弧形底栏让出高度：
+            // 单位页键高允许比方程页矮 3du 以内，显示区仍须比方程页更高
             assertTrue(
-                "round=$round 单位页键高 ${units.keyRows.first().height} 小于方程页",
-                units.keyRows.first().height >= equation.keyRows.first().height - 1e-3f,
+                "round=$round 单位页键高 ${units.keyRows.first().height} 明显低于方程页 ${equation.keyRows.first().height}",
+                units.keyRows.first().height >= equation.keyRows.first().height - 3f,
             )
             assertTrue(
                 "round=$round 单位页显示区不比方程页高",

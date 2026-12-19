@@ -183,25 +183,48 @@ fun CalculatorScreen(
                     },
                 )
             }
-            Spacer(Modifier.height(scaled(layout.actionRow.top - layout.keypad.bottom)))
-            ActionBar(
-                zone = layout.actionRow,
-                page = controller.page,
-                hapticsEnabled = hapticsEnabled,
-                onKey = controller::onKey,
-                onSelectPage = { page ->
-                    toolsOpen = false
-                    controller.onKey(
-                        if (page == KeypadPage.MAIN) CalcKey.PageMain else CalcKey.PageFunctions,
-                    )
-                },
-                onTools = {
-                    haptics(false)
-                    toolsOpen = !toolsOpen
-                },
-                toolsOpen = toolsOpen,
-            )
-            Spacer(Modifier.weight(1f))
+            if (LocalWatchMetrics.current.round) {
+                // 圆屏：操作行沿表盘圆弧排布，占满键盘下沿到屏幕底部的剩余高度
+                ActionBar(
+                    zone = layout.actionRow,
+                    page = controller.page,
+                    hapticsEnabled = hapticsEnabled,
+                    onKey = controller::onKey,
+                    onSelectPage = { page ->
+                        toolsOpen = false
+                        controller.onKey(
+                            if (page == KeypadPage.MAIN) CalcKey.PageMain else CalcKey.PageFunctions,
+                        )
+                    },
+                    onTools = {
+                        haptics(false)
+                        toolsOpen = !toolsOpen
+                    },
+                    toolsOpen = toolsOpen,
+                    arcTopDu = layout.keypad.bottom,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                Spacer(Modifier.height(scaled(layout.actionRow.top - layout.keypad.bottom)))
+                ActionBar(
+                    zone = layout.actionRow,
+                    page = controller.page,
+                    hapticsEnabled = hapticsEnabled,
+                    onKey = controller::onKey,
+                    onSelectPage = { page ->
+                        toolsOpen = false
+                        controller.onKey(
+                            if (page == KeypadPage.MAIN) CalcKey.PageMain else CalcKey.PageFunctions,
+                        )
+                    },
+                    onTools = {
+                        haptics(false)
+                        toolsOpen = !toolsOpen
+                    },
+                    toolsOpen = toolsOpen,
+                )
+                Spacer(Modifier.weight(1f))
+            }
         }
         AnimatedVisibility(
             visible = menuOpen,

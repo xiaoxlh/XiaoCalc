@@ -79,7 +79,6 @@ import com.xiaoxlh.xiaocalc.design.Motion
 import com.xiaoxlh.xiaocalc.design.curveColors
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
 import com.xiaoxlh.xiaocalc.ui.components.ExpressionEditor
-import com.xiaoxlh.xiaocalc.ui.components.PageTitle
 import com.xiaoxlh.xiaocalc.ui.components.RotaryHandler
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
 import com.xiaoxlh.xiaocalc.ui.components.WatchVectorIcons
@@ -108,9 +107,7 @@ private const val SHEET_BOTTOM_DU = 348f
 private val SHEET_WIDTH_DU =
     Disc.chordInBand(SHEET_BOTTOM_DU - SHEET_EXPANDED_DU, SHEET_BOTTOM_DU) * 0.98f
 
-private const val GRAPH_TITLE_TOP_DU = 56f
-private const val GRAPH_TITLE_HEIGHT_DU = 36f
-private const val PLOT_TOP_DU = 96f
+private const val PLOT_TOP_DU = 52f
 private const val PLOT_BOTTOM_DU = 226f
 
 private const val POINT_TOP_DU = 226f
@@ -309,20 +306,7 @@ fun GraphScreen(
                     zone = layout.header,
                     center = { ClockText(time, zone = layout.header, pill = false) },
                 )
-                Spacer(Modifier.height(scaled(GRAPH_TITLE_TOP_DU - layout.header.bottom)))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(scaled(GRAPH_TITLE_HEIGHT_DU)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    PageTitle("函数绘制")
-                }
-                Spacer(
-                    Modifier.height(
-                        scaled(POINT_TOP_DU - (GRAPH_TITLE_TOP_DU + GRAPH_TITLE_HEIGHT_DU)),
-                    ),
-                )
+                Spacer(Modifier.height(scaled(POINT_TOP_DU - layout.header.bottom)))
                 GraphReadout(
                     curve = state.editing,
                     expression = activeExpression,

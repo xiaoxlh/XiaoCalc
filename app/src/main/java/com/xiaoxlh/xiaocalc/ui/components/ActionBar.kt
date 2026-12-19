@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -28,6 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.ripple
+import com.xiaoxlh.xiaocalc.adaptive.ArcBar
+import com.xiaoxlh.xiaocalc.adaptive.LocalWatchMetrics
 import com.xiaoxlh.xiaocalc.adaptive.WatchLayout
 import com.xiaoxlh.xiaocalc.adaptive.Zone
 import com.xiaoxlh.xiaocalc.adaptive.scaled
@@ -57,7 +60,24 @@ fun ActionBar(
     onTools: (() -> Unit)? = null,
 
     toolsOpen: Boolean = false,
+
+    /** 圆屏弧形布局里这块区域的起始 y（= 键盘下沿）；方屏 / 宽窗忽略。 */
+    arcTopDu: Float = 0f,
 ) {
+    if (LocalWatchMetrics.current.round) {
+        ArcActionBar(
+            zone = zone,
+            page = page,
+            hapticsEnabled = hapticsEnabled,
+            onKey = onKey,
+            onSelectPage = onSelectPage,
+            onTools = onTools,
+            toolsOpen = toolsOpen,
+            arcTopDu = arcTopDu,
+            modifier = modifier,
+        )
+        return
+    }
     val hasTools = onTools != null
     val gap = scaled(WatchLayout.KEY_GAP)
     val weightSum = WEIGHT_CLEAR + WEIGHT_BACKSPACE + WEIGHT_SWITCH + if (hasTools) WEIGHT_TOOLS else 0f
@@ -239,5 +259,106 @@ private fun PageSwitchSegment(
             style = NumTextStyle,
             maxLines = 1,
         )
+    }
+}
+
+
+/**
+ * 圆屏专用的弧形操作带：控件沿表盘圆弧排布、各自按切线方向倾斜（见 [ArcBar]）。
+ * 调用方用 weight 让这个 Box 占满「键盘下沿 → 屏幕底部」的剩余高度，
+ * [arcTopDu] 就是这块区域起始的 y 坐标。
+ */
+@Composable
+private fun ArcActionBar(
+    zone: Zone,
+    page: KeypadPage,
+    hapticsEnabled: Boolean,
+    onKey: (CalcKey) -> Unit,
+    onSelectPage: (KeypadPage) -> Unit,
+    onTools: (() -> Unit)?,
+    toolsOpen: Boolean,
+    arcTopDu: Float,
+    modifier: Modifier = Modifier,
+) {
+    val hasTools = onTools != null
+    val widths = remember(hasTools) {
+        if (hasTools) {
+            ArcBar.widths(
+                listOf(WEIGHT_CLEAR, WEIGHT_BACKSPACE, WEIGHT_SWITCH, WEIGHT_TOOLS),
+                ArcBar.SPAN_FOUR_DU,
+            )
+        } else {
+            // 单位页没有工具键：3 个等宽控件铺满 3 槽弧带
+            ArcBar.widths(List(3) { 1f }, ArcBar.SPAN_THREE_DU)
+        }
+    }
+    val slots = remember(hasTools) { ArcBar.slots(widths) }
+    val haptics = rememberKeyHaptics(hapticsEnabled)
+    Box(modifier = modifier.fillMaxWidth()) {
+        slots.forEachIndexed { index, slot ->
+            Box(
+                modifier = Modifier
+                    .offset(
+                        x = scaled(slot.centerX - slot.widthDu / 2f),
+                        y = scaled(slot.centerY - zone.height / 2f - arcTopDu),
+                    )
+                    .graphicsLayer { rotationZ = slot.rotationDeg },
+            ) {
+                when (index) {
+                    0 -> CalcKeyButton(
+                        key = CalcKey.Clear,
+                        widthDu = slot.widthDu,
+                        heightDu = zone.height,
+                        hapticsEnabled = hapticsEnabled,
+                        onKey = onKey,
+                        glyphOverride = "C",
+                        // 清空是低频操作：用中性容器色，红色只留给「=」这个主操作
+                        containerOverride = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentOverride = MaterialTheme.colorScheme.onSurface,
+                        fontWeightOverride = FontWeight.Bold,
+                    )
+                    1 -> CalcKeyButton(
+                        key = CalcKey.Backspace,
+                        widthDu = slot.widthDu,
+                        heightDu = zone.height,
+                        hapticsEnabled = hapticsEnabled,
+                        onKey = onKey,
+                        icon = Backspace,
+                    )
+                    2 -> PageSwitch(
+                        page = page,
+                        widthDu = slot.widthDu,
+                        heightDu = zone.height,
+                        hapticsEnabled = hapticsEnabled,
+                        onSelectPage = onSelectPage,
+                    )
+                    else -> if (onTools != null) {
+                        CalcKeyButton(
+                            key = CalcKey.PageMain,
+                            widthDu = slot.widthDu,
+                            heightDu = zone.height,
+                            hapticsEnabled = hapticsEnabled,
+                            onKey = {
+                                haptics(false)
+                                onTools()
+                            },
+                            icon = WatchVectorIcons.Apps,
+                            description = if (toolsOpen) "收起工具" else "工具",
+                            shape = RoundedCornerShape(percent = CHIP_CORNER_PERCENT),
+                            containerOverride = if (toolsOpen) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            },
+                            contentOverride = if (toolsOpen) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                        )
+                    }
+                }
+            }
+        }
     }
 }
