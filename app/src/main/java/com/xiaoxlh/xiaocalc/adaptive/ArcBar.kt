@@ -35,12 +35,12 @@ object ArcBar {
     const val HALF_SWEEP_DEG = 41f
 
     /** 主计算器「123 · fx」月牙形分段开关（填在键盘下沿与弧带内边之间的缝里）。 */
-    const val GAP_TOP_INSET_DU = 2.2f
-    const val GAP_BOTTOM_INSET_DU = 2.0f
-    const val GAP_THUMB_INSET_DU = 2.4f
+    const val GAP_TOP_INSET_DU = 5.0f
+    const val GAP_BOTTOM_INSET_DU = 4.0f
+    const val GAP_THUMB_INSET_DU = 2.2f
     const val GAP_CUT_GAP_DU = 1.4f
-    const val GAP_CORNER_DU = 11f
-    const val GAP_CUT_CORNER_DU = 9f
+    const val GAP_CORNER_DU = 18f
+    const val GAP_CUT_CORNER_DU = 14f
 
     /** 分段开关滑块：相对扇段两端的内缩角（度）、两半之间的缝（度）、相对内外边的径向内缩（du）。 */
     const val THUMB_INSET_DEG = 1.15f
