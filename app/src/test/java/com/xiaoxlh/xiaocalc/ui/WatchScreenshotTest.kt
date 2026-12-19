@@ -35,9 +35,8 @@ import com.xiaoxlh.xiaocalc.calc.InMemoryRateStore
 import com.xiaoxlh.xiaocalc.calc.InMemorySettingsStore
 import com.xiaoxlh.xiaocalc.calc.RateCodec
 import com.xiaoxlh.xiaocalc.calc.RateTable
-import com.xiaoxlh.xiaocalc.calc.Hsl
 import com.xiaoxlh.xiaocalc.calc.ThemeColor
-import com.xiaoxlh.xiaocalc.calc.argbOf
+import com.xiaoxlh.xiaocalc.calc.themeSpec
 import com.xiaoxlh.xiaocalc.calc.UnitCategory
 import com.xiaoxlh.xiaocalc.calc.Units
 import java.math.BigDecimal
@@ -129,9 +128,63 @@ class WatchScreenshotTest {
     @Test
     fun theme_screen() {
         val controller = state()
-        controller.updateSettings { it.copy(customAccent = argbOf(Hsl(268f, 0.85f, 0.64f))) }
-        snapshot("theme_screen") {
-            ThemeScreen(controller = controller, time = "10:24", onNavigate = {})
+        controller.updateSettings { it.copy(customAccent = 0xFF9B6BFFL) }
+        paparazzi.unsafeUpdateConfig(deviceConfig = roundWatch)
+        paparazzi.snapshot(name = "theme_screen") {
+            XiaoCalcTheme(theme = controller.settings.themeSpec()) {
+                WatchFrame(modifier = Modifier.fillMaxSize()) {
+                    ThemeScreen(controller = controller, time = "10:24", onNavigate = {})
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theme_screen_custom() {
+        val controller = state()
+        controller.updateSettings { it.copy(customAccent = 0xFF2E7D32L) }
+        paparazzi.unsafeUpdateConfig(deviceConfig = roundWatch)
+        paparazzi.snapshot(name = "theme_custom") {
+            XiaoCalcTheme(theme = controller.settings.themeSpec()) {
+                WatchFrame(modifier = Modifier.fillMaxSize()) {
+                    ThemeScreen(
+                        controller = controller,
+                        time = "10:24",
+                        onNavigate = {},
+                        scroll = rememberScrollState(420),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theme_hex_dialog() {
+        snapshot("theme_hex_dialog") {
+            Box(Modifier.fillMaxSize()) {
+                HexColorDialog(
+                    initialDigits = "2E7D32",
+                    hapticsEnabled = false,
+                    blurEnabled = false,
+                    onCancel = {},
+                    onConfirm = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun theme_hex_dialog_partial() {
+        snapshot("theme_hex_dialog_partial") {
+            Box(Modifier.fillMaxSize()) {
+                HexColorDialog(
+                    initialDigits = "2E7D3",
+                    hapticsEnabled = false,
+                    blurEnabled = false,
+                    onCancel = {},
+                    onConfirm = {},
+                )
+            }
         }
     }
 

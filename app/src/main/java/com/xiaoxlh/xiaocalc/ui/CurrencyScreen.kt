@@ -311,12 +311,12 @@ private fun WideButton(label: String, width: Float, onClick: () -> Unit, accent:
         fontSizeOverride = scaledSp(18f),
         fontWeightOverride = FontWeight.Bold,
         containerOverride = if (accent) {
-            MaterialTheme.colorScheme.secondary
+            MaterialTheme.colorScheme.primary
         } else {
             MaterialTheme.colorScheme.surfaceContainerHighest
         },
         contentOverride = if (accent) {
-            MaterialTheme.colorScheme.onSecondary
+            MaterialTheme.colorScheme.onPrimary
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
@@ -368,8 +368,8 @@ private fun CurrencyActionBar(
                 onKey = { haptics(true); onRefresh() },
                 icon = WatchVectorIcons.Refresh,
                 description = "更新汇率",
-                containerOverride = MaterialTheme.colorScheme.secondary,
-                contentOverride = MaterialTheme.colorScheme.onSecondary,
+                containerOverride = MaterialTheme.colorScheme.primary,
+                contentOverride = MaterialTheme.colorScheme.onPrimary,
             )
         }
     }

@@ -5,7 +5,11 @@ import androidx.wear.compose.material3.ColorScheme
 import com.xiaoxlh.xiaocalc.calc.ThemeSpec
 import kotlin.math.pow
 
-/** Primary/secondary/tertiary all derive from the theme accent; only lightness separates them. */
+/**
+ * 主题色槽位全部来自 Material Color Utilities 按种子色生成的 TonalSpot scheme（见 ThemeSpec）。
+ * 中性色（背景 / 表面 / 描边）不随主题走：XiaoCalc 固定用纯黑灰阶，省电且对比明确。
+ * error 用 Material 深色基线（#FFB4AB / #690005 / #93000A / #FFDAD6）。
+ */
 fun colorSchemeFor(theme: ThemeSpec): ColorScheme = ColorScheme().copy(
     primary = Color(theme.accent),
     onPrimary = Color(theme.onAccent),
@@ -13,17 +17,17 @@ fun colorSchemeFor(theme: ThemeSpec): ColorScheme = ColorScheme().copy(
     onPrimaryContainer = Color(theme.onContainer),
     primaryDim = Color(theme.container),
 
-    secondary = Color(theme.accent),
-    onSecondary = Color(theme.onAccent),
-    secondaryContainer = Color(theme.container),
-    onSecondaryContainer = Color(theme.onContainer),
-    secondaryDim = Color(theme.container),
+    secondary = Color(theme.secondary),
+    onSecondary = Color(theme.onSecondary),
+    secondaryContainer = Color(theme.secondaryContainer),
+    onSecondaryContainer = Color(theme.onSecondaryContainer),
+    secondaryDim = Color(theme.secondaryContainer),
 
-    tertiary = Color(theme.onContainer),
-    onTertiary = Color(theme.container),
-    tertiaryContainer = Color(theme.container),
-    onTertiaryContainer = Color(0xFFC4E7FF),
-    tertiaryDim = Color(0xFF004C69),
+    tertiary = Color(theme.tertiary),
+    onTertiary = Color(theme.onTertiary),
+    tertiaryContainer = Color(theme.tertiaryContainer),
+    onTertiaryContainer = Color(theme.onTertiaryContainer),
+    tertiaryDim = Color(theme.tertiaryContainer),
 
     background = Color.Black,
     onBackground = Color.White,
@@ -38,9 +42,9 @@ fun colorSchemeFor(theme: ThemeSpec): ColorScheme = ColorScheme().copy(
 
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
-    errorContainer = Color(0xFF8C1D18),
+    errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6),
-    errorDim = Color(0xFF8C1D18),
+    errorDim = Color(0xFF93000A),
 )
 
 /**

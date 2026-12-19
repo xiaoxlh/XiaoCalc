@@ -170,6 +170,22 @@ keyPassword=…
   不再在内容区底边被硬切出一条「上下黑边」
 - **清空历史入口**：从页头图标位移到「历史记录」标题右侧，改为强调色胶囊「清空」按钮；清空全部前仍先弹确认框
 
+**主题色：改用 Material Color Utilities 生成**
+
+- 预设主题与自定义强调色不再手调色值：都只存一个**种子色**，交给 Material Color Utilities 的深色 TonalSpot scheme
+  生成 primary / onPrimary / primaryContainer / onPrimaryContainer / secondary / tertiary 整套角色
+  （例如「珊瑚」的种子 #FF5454 生成强调色 #FFB3AE、容器 #733331；其余预设同理）
+- **原来的红色保留**：默认预设「红」仍是改版前的手调红（强调色 #FF5454、白字、容器 #6B1D1D），不参与生成；
+  新增「珊瑚」作为由同一种子 #FF5454 生成的 Material 红。预设共 9 个（3 列 × 3 行）
+- 背景 / 表面 / 描边等中性色仍固定为纯黑灰阶（不随主题染色）；error 采用 Material 深色基线
+  （#FFB4AB / #690005 / #93000A / #FFDAD6）
+- 「=」键、确认按钮、选中态等强调填充统一使用 primary / onPrimary；次要角色（secondary / tertiary）按方案真实取值
+- 主题页自定义区：去掉色相 / 饱和度 / 明度三条滑杆，改成 **HEX 读数 + 红 R / 绿 G / 蓝 B 三条 0–255 滑杆**
+  （调的就是种子色，HEX 与 RGB 同步显示，配色随它按 Material 规则实时重算）
+- **HEX 直接输入**：点一下 HEX 行弹出手表键盘（0–9 / A–F 4×4 键 + 退格），输满 6 位后「完成」生效；
+  输入框实时显示颜色小圆点与当前 HEX，不足 6 位时「完成」置灰
+- 依赖新增 `me.tatarka.google.material:material-color-utilities:0.1.2`（官方 Java 实现的 Maven Central 转包，Apache-2.0）
+
 ### v2.0.8
 
 **视觉与交互一致性**

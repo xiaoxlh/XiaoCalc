@@ -1,38 +1,167 @@
 package com.xiaoxlh.xiaocalc.calc
 
 import androidx.compose.runtime.Immutable
+import me.tatarka.google.material.hct.Hct
+import me.tatarka.google.material.scheme.SchemeTonalSpot
 
-/** 一套主题配色：强调色、其上的文字色、容器色、容器上的文字色 */
+/**
+ * 一套主题配色。
+ *
+ * 全部由种子色 [seed] 交给 Material Color Utilities 的深色 TonalSpot scheme 生成：
+ * - [accent] / [onAccent] = primary / onPrimary（强调填充上的文字）
+ * - [container] / [onContainer] = primaryContainer / onPrimaryContainer
+ * - [secondary]… / [tertiary]… 用来填满 Wear M3 的 ColorScheme 对应槽位
+ *
+ * 中性色（背景、表面、描边）不在这里：XiaoCalc 固定用纯黑灰阶，见 `design/Color.kt`。
+ */
 @Immutable
 data class ThemeSpec(
+    val seed: Long,
     val accent: Long,
     val onAccent: Long,
     val container: Long,
     val onContainer: Long,
+    val secondary: Long,
+    val onSecondary: Long,
+    val secondaryContainer: Long,
+    val onSecondaryContainer: Long,
+    val tertiary: Long,
+    val onTertiary: Long,
+    val tertiaryContainer: Long,
+    val onTertiaryContainer: Long,
 ) {
-    val label: String get() = "#" + (accent and 0xFFFFFF).toString(16).uppercase().padStart(6, '0')
+    val label: String get() = Rgb.fromArgb(seed).hex
 }
 
-enum class ThemeColor(
-    val label: String,
-    val accent: Long,
-    val onAccent: Long,
-    val accentContainer: Long,
-    val onAccentContainer: Long,
-) {
-    RED("红", 0xFFFF5454, 0xFFFFFFFF, 0xFF6B1D1D, 0xFFFFB4B4),
-    ORANGE("橙", 0xFFFF9E45, 0xFF3A1B00, 0xFF6B3200, 0xFFFFD8B0),
-    AMBER("琥珀", 0xFFFFC53D, 0xFF3A2A00, 0xFF6B4A00, 0xFFFFE9A8),
-    GREEN("绿", 0xFF4ADE80, 0xFF04331A, 0xFF12532F, 0xFFA7F3C8),
-    CYAN("青", 0xFF38D9E8, 0xFF05343B, 0xFF0C4A52, 0xFFA5EEF7),
-    BLUE("蓝", 0xFF5AA9FF, 0xFF04203F, 0xFF123A66, 0xFFBBD9FF),
-    PURPLE("紫", 0xFFA78BFA, 0xFF1E0F45, 0xFF35226B, 0xFFDDD0FF),
-    PINK("粉", 0xFFF472B6, 0xFF3F0A22, 0xFF5C1B3A, 0xFFFBCFE8),
+/** RGB 三个通道，主题页的自定义滑杆直接改它；[argb] 就是新的种子色 */
+@Immutable
+data class Rgb(val r: Int, val g: Int, val b: Int) {
+    val argb: Long get() = 0xFF000000L or (r.toLong() shl 16) or (g.toLong() shl 8) or b.toLong()
+
+    val hex: String
+        get() = "#" + r.toString(16).uppercase().padStart(2, '0') +
+            g.toString(16).uppercase().padStart(2, '0') +
+            b.toString(16).uppercase().padStart(2, '0')
+
+    /** 不带 "#" 的 6 位 HEX，HEX 输入框里编辑的就是它 */
+    val digits: String get() = hex.substring(1)
+
+    companion object {
+        fun fromArgb(argb: Long): Rgb = Rgb(
+            r = ((argb shr 16) and 0xFF).toInt(),
+            g = ((argb shr 8) and 0xFF).toInt(),
+            b = (argb and 0xFF).toInt(),
+        )
+
+        /** 解析 6 位 HEX（可带 "#"）；长度不对或含非十六进制字符时返回 null */
+        fun parseHex(text: String): Rgb? {
+            val clean = text.trim().removePrefix("#").uppercase()
+            if (clean.length != 6 || clean.any { it !in HEX_DIGITS }) return null
+            val value = clean.toLong(16)
+            return Rgb(
+                r = ((value shr 16) and 0xFF).toInt(),
+                g = ((value shr 8) and 0xFF).toInt(),
+                b = (value and 0xFF).toInt(),
+            )
+        }
+    }
+}
+
+/** HEX 输入框可用的字符（大写） */
+val HEX_DIGITS = "0123456789ABCDEF"
+
+private const val SPEC_CACHE_LIMIT = 64
+
+/** 拖动 RGB 滑杆时会连续产生很多 seed，缓存住最近算过的，避免每帧重建 scheme */
+private val specCache = HashMap<Long, ThemeSpec>()
+
+/**
+ * 按种子色生成一套配色。
+ *
+ * 用 Material 官方 TonalSpot（默认的 "tonal spot" 方案）：primary 取 tone 80、onPrimary 取 tone 20、
+ * primaryContainer 取 tone 30、onPrimaryContainer 取 tone 90；secondary 同色相降 chroma 到 16，
+ * tertiary 色相偏移 +60°、chroma 24。这样所有 "强调色 ↔ 其上文字" 的对比度由 Material 保证。
+ */
+fun themeSpecFor(seed: Long): ThemeSpec {
+    val normalized = (seed and 0xFFFFFFL) or 0xFF000000L
+    synchronized(specCache) { specCache[normalized] }?.let { return it }
+    val built = buildThemeSpec(normalized)
+    synchronized(specCache) {
+        if (specCache.size >= SPEC_CACHE_LIMIT) specCache.clear()
+        specCache[normalized] = built
+    }
+    return built
+}
+
+private fun buildThemeSpec(seed: Long): ThemeSpec {
+    val scheme = SchemeTonalSpot(Hct.fromInt(seed.toInt()), true, 0.0)
+    return ThemeSpec(
+        seed = seed,
+        accent = scheme.primary.argbLong(),
+        onAccent = scheme.onPrimary.argbLong(),
+        container = scheme.primaryContainer.argbLong(),
+        onContainer = scheme.onPrimaryContainer.argbLong(),
+        secondary = scheme.secondary.argbLong(),
+        onSecondary = scheme.onSecondary.argbLong(),
+        secondaryContainer = scheme.secondaryContainer.argbLong(),
+        onSecondaryContainer = scheme.onSecondaryContainer.argbLong(),
+        tertiary = scheme.tertiary.argbLong(),
+        onTertiary = scheme.onTertiary.argbLong(),
+        tertiaryContainer = scheme.tertiaryContainer.argbLong(),
+        onTertiaryContainer = scheme.onTertiaryContainer.argbLong(),
+    )
+}
+
+private fun Int.argbLong(): Long = toLong() and 0xFFFFFFFFL
+
+/**
+ * 改版前的「手调红」：整套槽位按改成 Material 生成之前的样子原样保留，
+ * 给默认的 [ThemeColor.RED] 用——强调色就是 #FF5454（白字），容器 #6B1D1D，容器上的字 #FFB4B4。
+ * 不参与 [themeSpecFor] 生成，所以它和 CORAL（同种子 #FF5454、Material 生成）是两套不同的红。
+ */
+private val LEGACY_RED = ThemeSpec(
+    seed = 0xFFFF5454,
+    accent = 0xFFFF5454,
+    onAccent = 0xFFFFFFFF,
+    container = 0xFF6B1D1D,
+    onContainer = 0xFFFFB4B4,
+    secondary = 0xFFFF5454,
+    onSecondary = 0xFFFFFFFF,
+    secondaryContainer = 0xFF6B1D1D,
+    onSecondaryContainer = 0xFFFFB4B4,
+    tertiary = 0xFFFFB4B4,
+    onTertiary = 0xFF6B1D1D,
+    tertiaryContainer = 0xFF6B1D1D,
+    onTertiaryContainer = 0xFFC4E7FF,
+)
+
+/**
+ * 预设主题。
+ *
+ * - [RED] 是原版手调红，整套颜色写死在 [LEGACY_RED] 里，保留老用户熟悉的那个红；
+ * - 其余预设存的是**种子色**，实际配色由 [themeSpecFor] 生成：比如 CORAL 的种子也是 #FF5454，
+ *   生成的 primary 是柔和的 #FFB3AE（Material TonalSpot）。
+ */
+enum class ThemeColor(val label: String, val seed: Long, private val fixed: ThemeSpec? = null) {
+    RED("红", 0xFFFF5454, LEGACY_RED),
+    CORAL("珊瑚", 0xFFFF5454),
+    ORANGE("橙", 0xFFFF9E45),
+    AMBER("琥珀", 0xFFFFC53D),
+    GREEN("绿", 0xFF4ADE80),
+    CYAN("青", 0xFF38D9E8),
+    BLUE("蓝", 0xFF5AA9FF),
+    PURPLE("紫", 0xFFA78BFA),
+    PINK("粉", 0xFFF472B6),
     ;
+
+    private val generated: ThemeSpec by lazy { fixed ?: themeSpecFor(seed) }
+
+    /** 原版手调色（不走 Material 生成）；预设里只有 [RED] 是 */
+    val isHandTuned: Boolean get() = fixed != null
 
     fun next(): ThemeColor = entries[(ordinal + 1) % entries.size]
 
-    fun spec(): ThemeSpec = ThemeSpec(accent, onAccent, accentContainer, onAccentContainer)
+    fun spec(): ThemeSpec = generated
 
     companion object {
         fun fromName(name: String?): ThemeColor =
@@ -40,76 +169,5 @@ enum class ThemeColor(
     }
 }
 
-/** 色相 0..360、饱和度 0..1、明度 0..1 */
-@Immutable
-data class Hsl(val h: Float, val s: Float, val l: Float)
-
-fun hslOf(argb: Long): Hsl {
-    val r = ((argb shr 16) and 0xFF).toFloat() / 255f
-    val g = ((argb shr 8) and 0xFF).toFloat() / 255f
-    val b = (argb and 0xFF).toFloat() / 255f
-    val max = maxOf(r, g, b)
-    val min = minOf(r, g, b)
-    val delta = max - min
-    val lightness = (max + min) / 2f
-    if (delta < 1e-4f) return Hsl(0f, 0f, lightness)
-    val saturation = if (lightness > 0.5f) {
-        delta / (2f - max - min)
-    } else {
-        delta / (max + min)
-    }
-    val hue = when (max) {
-        r -> 60f * (((g - b) / delta) % 6f)
-        g -> 60f * ((b - r) / delta + 2f)
-        else -> 60f * ((r - g) / delta + 4f)
-    }
-    return Hsl(((hue % 360f) + 360f) % 360f, saturation.coerceIn(0f, 1f), lightness)
-}
-
-fun argbOf(hsl: Hsl): Long {
-    val h = ((hsl.h % 360f) + 360f) % 360f
-    val s = hsl.s.coerceIn(0f, 1f)
-    val l = hsl.l.coerceIn(0f, 1f)
-    val c = (1f - kotlin.math.abs(2f * l - 1f)) * s
-    val x = c * (1f - kotlin.math.abs((h / 60f) % 2f - 1f))
-    val m = l - c / 2f
-    val (r1, g1, b1) = when {
-        h < 60f -> Triple(c, x, 0f)
-        h < 120f -> Triple(x, c, 0f)
-        h < 180f -> Triple(0f, c, x)
-        h < 240f -> Triple(0f, x, c)
-        h < 300f -> Triple(x, 0f, c)
-        else -> Triple(c, 0f, x)
-    }
-    fun channel(value: Float): Long = ((value + m) * 255f).toLong().coerceIn(0L, 255L)
-    return 0xFF000000L or (channel(r1) shl 16) or (channel(g1) shl 8) or channel(b1)
-}
-
-private fun relativeLuminance(argb: Long): Double {
-    fun channel(shift: Int): Double {
-        val raw = ((argb shr shift) and 0xFF).toDouble() / 255.0
-        return if (raw <= 0.03928) raw / 12.92 else Math.pow((raw + 0.055) / 1.055, 2.4)
-    }
-    return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
-}
-
-/**
- * 自定义强调色推导出的完整配色。
- *
- * 容器压到 24% 明度、容器文字抬到 80%，与预设主题保持同样的"深底浅字"层次；
- * 强调色本身偏亮时改用深色文字，保证按钮上的字看得清。
- */
-fun customThemeSpec(accent: Long): ThemeSpec {
-    val hsl = hslOf(accent)
-    val saturation = hsl.s.coerceAtLeast(0.35f)
-    val container = argbOf(Hsl(hsl.h, saturation, 0.20f))
-    val onContainer = argbOf(Hsl(hsl.h, (saturation * 0.75f).coerceIn(0.3f, 1f), 0.84f))
-    val onAccent = if (relativeLuminance(accent) > 0.28) 0xFF201A0AL else 0xFFFFFFFF
-    return ThemeSpec(accent, onAccent, container, onContainer)
-}
-
-/** 主题页三个滑杆的缺省值：选一个好看的中间色 */
-val DefaultCustomHsl: Hsl = Hsl(h = 210f, s = 0.85f, l = 0.62f)
-
 fun CalcSettings.themeSpec(): ThemeSpec =
-    customAccent?.let(::customThemeSpec) ?: themeColor.spec()
+    customAccent?.let(::themeSpecFor) ?: themeColor.spec()

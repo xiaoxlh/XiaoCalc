@@ -258,7 +258,7 @@ internal fun keyContainerColor(key: CalcKey): Color = when (key.kind) {
 
     KeyKind.FUNCTION -> MaterialTheme.colorScheme.surfaceContainerHigh
 
-    KeyKind.EQUALS -> MaterialTheme.colorScheme.secondary
+    KeyKind.EQUALS -> MaterialTheme.colorScheme.primary
 
     KeyKind.ACTION -> MaterialTheme.colorScheme.surfaceContainer
 }
@@ -268,7 +268,7 @@ internal fun keyContentColor(key: CalcKey): Color = when (key.kind) {
     KeyKind.DIGIT -> MaterialTheme.colorScheme.onSurface
     KeyKind.OPERATOR -> MaterialTheme.colorScheme.onOperator
     KeyKind.FUNCTION -> MaterialTheme.colorScheme.onSurface
-    KeyKind.EQUALS -> MaterialTheme.colorScheme.onSecondary
+    KeyKind.EQUALS -> MaterialTheme.colorScheme.onPrimary
     KeyKind.ACTION -> MaterialTheme.colorScheme.onSurface
 }
 

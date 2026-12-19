@@ -1,9 +1,11 @@
 package com.xiaoxlh.xiaocalc.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,9 +16,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.ripple
@@ -34,16 +38,19 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import com.xiaoxlh.xiaocalc.adaptive.LocalWatchMetrics
 import com.xiaoxlh.xiaocalc.adaptive.scaled
 import com.xiaoxlh.xiaocalc.adaptive.scaledSp
 import com.xiaoxlh.xiaocalc.calc.CalculatorState
-import com.xiaoxlh.xiaocalc.calc.Hsl
+import com.xiaoxlh.xiaocalc.calc.HEX_DIGITS
+import com.xiaoxlh.xiaocalc.calc.Rgb
 import com.xiaoxlh.xiaocalc.calc.ThemeColor
 import com.xiaoxlh.xiaocalc.calc.ThemeSpec
-import com.xiaoxlh.xiaocalc.calc.argbOf
-import com.xiaoxlh.xiaocalc.calc.hslOf
 import com.xiaoxlh.xiaocalc.calc.themeSpec
+import com.xiaoxlh.xiaocalc.design.NumTextStyle
+import com.xiaoxlh.xiaocalc.design.surfaceContainerHighest
+import com.xiaoxlh.xiaocalc.ui.components.CalcSurface
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
 import com.xiaoxlh.xiaocalc.ui.components.curvedItem
 import com.xiaoxlh.xiaocalc.ui.components.PageTitle
@@ -52,6 +59,8 @@ import com.xiaoxlh.xiaocalc.ui.components.SectionLabel
 import com.xiaoxlh.xiaocalc.ui.components.SliderRow
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollIndicator
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollPage
+import com.xiaoxlh.xiaocalc.ui.components.WatchVectorIcons
+import com.xiaoxlh.xiaocalc.ui.components.overlayScrim
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
 import kotlin.math.roundToInt
 
@@ -61,19 +70,22 @@ fun ThemeScreen(
     time: String,
     onNavigate: (AppPage) -> Unit,
     modifier: Modifier = Modifier,
+    scroll: ScrollState = rememberScrollState(),
 ) {
     val layout = LocalWatchMetrics.current.layout
     val haptics = rememberKeyHaptics(controller.settings.haptics)
-    val scroll = rememberScrollState()
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     val settings = controller.settings
     val spec = settings.themeSpec()
-    var hsl by remember { mutableStateOf(hslOf(spec.accent)) }
+    var rgb by remember { mutableStateOf(Rgb.fromArgb(spec.seed)) }
+    var hexEditing by remember { mutableStateOf(false) }
 
-    fun apply(next: Hsl) {
-        hsl = next
-        controller.updateSettings { it.copy(customAccent = argbOf(next)) }
+    fun apply(next: Rgb) {
+        rgb = next
+        controller.updateSettings { it.copy(customAccent = next.argb) }
     }
+
+    BackHandler(enabled = hexEditing) { hexEditing = false }
 
     Box(modifier.fillMaxSize()) {
         RotaryScrollHandler(AppPage.THEME, scroll)
@@ -105,7 +117,7 @@ fun ThemeScreen(
                                 selected = settings.customAccent == null && settings.themeColor == preset,
                                 onClick = {
                                     haptics(false)
-                                    hsl = hslOf(preset.accent)
+                                    rgb = Rgb.fromArgb(preset.seed)
                                     controller.updateSettings {
                                         it.copy(themeColor = preset, customAccent = null)
                                     }
@@ -118,56 +130,68 @@ fun ThemeScreen(
                 Spacer(Modifier.height(scaled(6f)))
                 SectionLabel("自定义", Modifier.fillMaxWidth())
                 Spacer(Modifier.height(scaled(6f)))
+                HexRow(
+                    hex = rgb.hex,
+                    onClick = {
+                        haptics(false)
+                        hexEditing = true
+                    },
+                    modifier = Modifier.curvedItem(),
+                )
+                Spacer(Modifier.height(scaled(2f)))
                 SliderRow(
-                    title = "色相",
-                    valueLabel = "${hsl.h.roundToInt()}°",
-                    value = hsl.h,
-                    steps = HUE_STEPS,
-                    valueRange = 0f..360f,
+                    title = "红 R",
+                    valueLabel = "${rgb.r}",
+                    value = rgb.r.toFloat(),
+                    steps = CHANNEL_STEPS,
+                    valueRange = 0f..255f,
                     modifier = Modifier.curvedItem(),
                     onValueChange = { raw ->
-                        if (raw.roundToInt() != hsl.h.roundToInt()) {
+                        val next = raw.roundToInt().coerceIn(0, 255)
+                        if (next != rgb.r) {
                             haptics(false)
-                            apply(hsl.copy(h = raw))
+                            apply(rgb.copy(r = next))
                         }
                     },
                 )
                 Spacer(Modifier.height(scaled(6f)))
                 SliderRow(
-                    title = "饱和度",
-                    valueLabel = "${(hsl.s * 100).roundToInt()}%",
-                    value = hsl.s,
-                    steps = SATURATION_STEPS,
-                    valueRange = 0.3f..1f,
+                    title = "绿 G",
+                    valueLabel = "${rgb.g}",
+                    value = rgb.g.toFloat(),
+                    steps = CHANNEL_STEPS,
+                    valueRange = 0f..255f,
                     modifier = Modifier.curvedItem(),
                     onValueChange = { raw ->
-                        if ((raw * 100).roundToInt() != (hsl.s * 100).roundToInt()) {
+                        val next = raw.roundToInt().coerceIn(0, 255)
+                        if (next != rgb.g) {
                             haptics(false)
-                            apply(hsl.copy(s = raw))
+                            apply(rgb.copy(g = next))
                         }
                     },
                 )
                 Spacer(Modifier.height(scaled(6f)))
                 SliderRow(
-                    title = "明度",
-                    valueLabel = "${(hsl.l * 100).roundToInt()}%",
-                    value = hsl.l,
-                    steps = LIGHTNESS_STEPS,
-                    valueRange = 0.45f..0.8f,
+                    title = "蓝 B",
+                    valueLabel = "${rgb.b}",
+                    value = rgb.b.toFloat(),
+                    steps = CHANNEL_STEPS,
+                    valueRange = 0f..255f,
                     modifier = Modifier.curvedItem(),
                     onValueChange = { raw ->
-                        if ((raw * 100).roundToInt() != (hsl.l * 100).roundToInt()) {
+                        val next = raw.roundToInt().coerceIn(0, 255)
+                        if (next != rgb.b) {
                             haptics(false)
-                            apply(hsl.copy(l = raw))
+                            apply(rgb.copy(b = next))
                         }
                     },
-                    description = "拖动滑杆即时生效，结果会记住",
+                    description = "调整的是种子色，配色由它按 Material 规则生成；拖动即时生效并记住",
                 )
                 Spacer(Modifier.height(scaled(10f)))
                 ResetRow(
                     onClick = {
                         haptics(false)
-                        hsl = hslOf(ThemeColor.RED.accent)
+                        rgb = Rgb.fromArgb(ThemeColor.RED.seed)
                         controller.updateSettings {
                             it.copy(themeColor = ThemeColor.RED, customAccent = null)
                         }
@@ -177,6 +201,256 @@ fun ThemeScreen(
             }
         }
         WatchScrollIndicator(scroll = scroll, viewportPx = viewport.height.toFloat())
+        if (hexEditing) {
+            HexColorDialog(
+                initialDigits = rgb.digits,
+                hapticsEnabled = controller.settings.haptics,
+                blurEnabled = controller.settings.blurEnabled,
+                onCancel = { hexEditing = false },
+                onConfirm = { next ->
+                    hexEditing = false
+                    apply(next)
+                },
+            )
+        }
+    }
+}
+
+/** 点击 HEX 行弹出的输入框：4×4 的 0–9 / A–F 键盘，输满 6 位后「完成」才可用 */
+@Composable
+internal fun HexColorDialog(
+    initialDigits: String,
+    hapticsEnabled: Boolean,
+    blurEnabled: Boolean,
+    onCancel: () -> Unit,
+    onConfirm: (Rgb) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberKeyHaptics(hapticsEnabled)
+    var digits by remember {
+        mutableStateOf(initialDigits.filter { it in HEX_DIGITS }.uppercase().take(HEX_LENGTH))
+    }
+    val parsed = Rgb.parseHex(digits)
+
+    fun press(key: String) {
+        if (digits.length >= HEX_LENGTH) return
+        haptics(false)
+        digits += key
+    }
+
+    fun backspace() {
+        if (digits.isEmpty()) return
+        haptics(false)
+        digits = digits.dropLast(1)
+    }
+
+    fun confirm() {
+        val next = parsed ?: return
+        haptics(false)
+        onConfirm(next)
+    }
+
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(overlayScrim(blurEnabled))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onCancel,
+                ),
+        )
+        CalcSurface(
+            modifier = Modifier.width(scaled(HEX_PANEL_WIDTH_DU)),
+            shape = RoundedCornerShape(scaled(26f)),
+            shadowElevation = 8.dp,
+        ) {
+            Column(
+                modifier = Modifier.padding(
+                    start = scaled(12f),
+                    end = scaled(12f),
+                    top = scaled(8f),
+                    bottom = scaled(10f),
+                ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "取消",
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(scaled(14f)))
+                            .clickable(role = Role.Button, onClickLabel = "取消", onClick = onCancel)
+                            .padding(horizontal = scaled(6f), vertical = scaled(2f)),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = scaledSp(15f),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = "输入 HEX",
+                        modifier = Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = scaledSp(17f),
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = "完成",
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(scaled(14f)))
+                            .background(
+                                if (parsed != null) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                },
+                            )
+                            .clickable(
+                                enabled = parsed != null,
+                                role = Role.Button,
+                                onClickLabel = "完成",
+                                onClick = ::confirm,
+                            )
+                            .padding(horizontal = scaled(10f), vertical = scaled(2f)),
+                        color = if (parsed != null) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        fontSize = scaledSp(15f),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
+                }
+                Spacer(Modifier.height(scaled(5f)))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(scaled(HEX_FIELD_HEIGHT_DU))
+                        .clip(RoundedCornerShape(scaled(12f)))
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .padding(horizontal = scaled(12f)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(scaled(16f))
+                            .clip(CircleShape)
+                            .background(if (parsed != null) Color(parsed.argb) else Color.Transparent)
+                            .border(scaled(1f), MaterialTheme.colorScheme.outline, CircleShape),
+                    )
+                    Spacer(Modifier.width(scaled(10f)))
+                    Text(
+                        text = "#" + digits,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = scaledSp(21f),
+                        fontWeight = FontWeight.Bold,
+                        style = NumTextStyle,
+                        maxLines = 1,
+                    )
+                    if (digits.length < HEX_LENGTH) {
+                        Text(
+                            text = "_".repeat(HEX_LENGTH - digits.length),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = scaledSp(21f),
+                            fontWeight = FontWeight.Bold,
+                            style = NumTextStyle,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(scaled(HEX_KEY_GAP_DU)))
+                HEX_KEY_ROWS.forEachIndexed { index, row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(scaled(HEX_KEY_GAP_DU))) {
+                        row.forEach { key ->
+                            HexKey(key = key, onClick = { press(key) })
+                        }
+                    }
+                    if (index != HEX_KEY_ROWS.lastIndex) Spacer(Modifier.height(scaled(HEX_KEY_GAP_DU)))
+                }
+                Spacer(Modifier.height(scaled(HEX_KEY_GAP_DU)))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(scaled(HEX_KEY_GAP_DU)),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(scaled(HEX_BAR_HEIGHT_DU))
+                            .clip(RoundedCornerShape(scaled(14f)))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .clickable(role = Role.Button, onClickLabel = "退格", onClick = ::backspace),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = WatchVectorIcons.Backspace,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(scaled(18f)),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1.5f)
+                            .height(scaled(HEX_BAR_HEIGHT_DU))
+                            .clip(RoundedCornerShape(scaled(14f)))
+                            .background(
+                                if (parsed != null) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                },
+                            )
+                            .clickable(
+                                enabled = parsed != null,
+                                role = Role.Button,
+                                onClickLabel = "完成",
+                                onClick = ::confirm,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "完成 ✓",
+                            color = if (parsed != null) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            fontSize = scaledSp(15f),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HexKey(key: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .width(scaled(HEX_KEY_WIDTH_DU))
+            .height(scaled(HEX_KEY_HEIGHT_DU))
+            .clip(RoundedCornerShape(scaled(14f)))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(role = Role.Button, onClickLabel = key, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = key,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = scaledSp(19f),
+            fontWeight = FontWeight.Bold,
+            style = NumTextStyle,
+            maxLines = 1,
+        )
     }
 }
 
@@ -201,14 +475,52 @@ private fun ThemePreview(spec: ThemeSpec) {
     }
 }
 
+/** 自定义区的 HEX 读数：显示当前种子色，和下面三条 RGB 滑杆是同一个值；点它可以直接输入 HEX */
+@Composable
+private fun HexRow(hex: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(percent = 32))
+            .clickable(role = Role.Button, onClickLabel = "输入 HEX 颜色", onClick = onClick)
+            .padding(horizontal = scaled(18f), vertical = scaled(4f)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "HEX",
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = scaledSp(23f),
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = hex,
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = scaledSp(21f),
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+        )
+        Icon(
+            imageVector = WatchVectorIcons.Edit,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(start = scaled(6f))
+                .size(scaled(15f)),
+        )
+    }
+}
+
 @Composable
 private fun PresetSwatch(preset: ThemeColor, selected: Boolean, onClick: () -> Unit) {
+    val presetSpec = preset.spec()
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
             .size(scaled(PRESET_SIZE_DU))
             .clip(CircleShape)
-            .background(Color(preset.accent))
+            .background(Color(presetSpec.accent))
             .then(
                 if (selected) {
                     Modifier.border(scaled(2.5f), Color.White, CircleShape)
@@ -226,9 +538,9 @@ private fun PresetSwatch(preset: ThemeColor, selected: Boolean, onClick: () -> U
         contentAlignment = Alignment.Center,
     ) {
         if (selected) {
-            Text(
-                text = preset.label,
-                color = Color(preset.onAccent),
+                Text(
+                    text = preset.label,
+                    color = Color(presetSpec.onAccent),
                 fontSize = scaledSp(15f),
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -255,16 +567,36 @@ private fun ResetRow(onClick: () -> Unit) {
     )
 }
 
-private const val PRESET_COLUMNS = 4
+/** 9 个预设 → 3 列 × 3 行 */
+private const val PRESET_COLUMNS = 3
 
-private const val PRESET_GAP_DU = 12f
+private const val PRESET_GAP_DU = 14f
 
-private const val PRESET_SIZE_DU = 44f
+private const val PRESET_SIZE_DU = 52f
 
 private const val PREVIEW_SIZE_DU = 68f
 
-private const val HUE_STEPS = 71
+/** 0..255 的每个整数一个刻度：Wear Slider 的 values = steps + 2 → 256 个值 */
+private const val CHANNEL_STEPS = 254
 
-private const val SATURATION_STEPS = 13
+// HEX 输入弹窗：面板 214du 宽、内容 190du，4 列键 → 键宽 (190 - 3×5) / 4 = 43.75du
+private const val HEX_PANEL_WIDTH_DU = 214f
 
-private const val LIGHTNESS_STEPS = 13
+private const val HEX_LENGTH = 6
+
+private const val HEX_KEY_WIDTH_DU = 43.75f
+
+private const val HEX_KEY_HEIGHT_DU = 34f
+
+private const val HEX_KEY_GAP_DU = 5f
+
+private const val HEX_FIELD_HEIGHT_DU = 38f
+
+private const val HEX_BAR_HEIGHT_DU = 28f
+
+private val HEX_KEY_ROWS = listOf(
+    listOf("0", "1", "2", "3"),
+    listOf("4", "5", "6", "7"),
+    listOf("8", "9", "A", "B"),
+    listOf("C", "D", "E", "F"),
+)

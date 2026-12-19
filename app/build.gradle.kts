@@ -106,6 +106,8 @@ dependencies {
 
     implementation("androidx.wear.compose:compose-material3:1.6.2")
     implementation("androidx.wear.compose:compose-foundation:1.6.2")
+    // Material Color Utilities（官方 Java 实现的 Maven Central 转包）：按 seed 生成 tonal palette / scheme
+    implementation("me.tatarka.google.material:material-color-utilities:0.1.2")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 

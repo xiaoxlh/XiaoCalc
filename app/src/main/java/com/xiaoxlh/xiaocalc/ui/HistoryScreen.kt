@@ -285,7 +285,7 @@ internal fun UndoPill(
         )
         Text(
             text = "撤销",
-            color = MaterialTheme.colorScheme.secondary,
+            color = MaterialTheme.colorScheme.primary,
             fontSize = scaledSp(16f),
             fontWeight = FontWeight.Bold,
             style = NumTextStyle,
@@ -423,12 +423,12 @@ private fun DialogButton(
         fontSizeOverride = scaledSp(18f),
         fontWeightOverride = FontWeight.Bold,
         containerOverride = if (accent) {
-            MaterialTheme.colorScheme.secondary
+            MaterialTheme.colorScheme.primary
         } else {
             MaterialTheme.colorScheme.surfaceContainerHighest
         },
         contentOverride = if (accent) {
-            MaterialTheme.colorScheme.onSecondary
+            MaterialTheme.colorScheme.onPrimary
         } else {
             MaterialTheme.colorScheme.onSurface
         },
