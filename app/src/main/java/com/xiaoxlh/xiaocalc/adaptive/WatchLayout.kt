@@ -70,12 +70,17 @@ data class WatchLayout(
         const val DISPLAY_CHIP_WIDTH = 74f
         const val DISPLAY_CHIP_INSET = 5f
         const val DISPLAY_CHIP_GAP = 7f
-        private const val R_HEADER_TOP = 16f
+        // 时钟胶囊/菜单三点按钮上移到 10du 起（CLOCK_CENTER_Y=18），
+        // 省下的 8du 给显示区（74 → 82），结果字号上限跟着变大。
+        private const val R_HEADER_TOP = 10f
         private const val R_HEADER_HEIGHT = 40f
+        // 圆屏顶栏宽度取「图标中心高度」处的弦宽（≈156du）：band() 会取区域最上沿的弦宽（仅 118du），
+        // 那样子标题的返回键会被挤到时钟胶囊身上。
+        const val R_HEADER_CHORD_Y = 18f
         // 圆屏底栏改成贴边的环形扇段后，键盘下方多出约 12du 的空隙：
         // 键盘整体下移 6du（键高不变），省下的纵向预算给显示区（64 → 74），结果字号跟着变大。
-        private const val R_DISPLAY_TOP = 58f
-        private const val R_DISPLAY_HEIGHT = 74f
+        private const val R_DISPLAY_TOP = 50f
+        private const val R_DISPLAY_HEIGHT = 82f
         private const val R_KEYPAD_TOP = 134f
         private const val R_KEYPAD_HEIGHT = 164f
         private const val R_ACTION_TOP = 310f
@@ -127,7 +132,7 @@ data class WatchLayout(
             WatchLayout(
                 round = true,
                 sideMargin = 0f,
-                header = band(R_HEADER_TOP, R_HEADER_HEIGHT),
+                header = headerBand(),
                 extraRow = band(U_PICKER_TOP, U_PICKER_HEIGHT),
                 display = band(U_DISPLAY_TOP, U_DISPLAY_HEIGHT),
                 keypad = band(U_KEYPAD_TOP, U_KEYPAD_HEIGHT),
@@ -153,7 +158,7 @@ data class WatchLayout(
             WatchLayout(
                 round = true,
                 sideMargin = 0f,
-                header = band(R_HEADER_TOP, R_HEADER_HEIGHT),
+                header = headerBand(),
                 display = band(U2_DISPLAY_TOP, U2_DISPLAY_HEIGHT),
                 keypad = band(U2_KEYPAD_TOP, U2_KEYPAD_HEIGHT),
                 keyRows = roundKeyRows(U2_KEYPAD_TOP, U2_KEYPAD_HEIGHT),
@@ -177,7 +182,7 @@ data class WatchLayout(
         private fun roundLayout(): WatchLayout = WatchLayout(
             round = true,
             sideMargin = 0f,
-            header = band(R_HEADER_TOP, R_HEADER_HEIGHT),
+            header = headerBand(),
             display = band(R_DISPLAY_TOP, R_DISPLAY_HEIGHT),
             keypad = band(R_KEYPAD_TOP, R_KEYPAD_HEIGHT),
             keyRows = roundKeyRows(R_KEYPAD_TOP, R_KEYPAD_HEIGHT),
@@ -226,5 +231,10 @@ data class WatchLayout(
         }
         private fun band(top: Float, height: Float) =
             Zone(top, height, Disc.chordInBand(top, top + height) * BAND_SAFETY)
+        private fun headerBand() = Zone(
+            R_HEADER_TOP,
+            R_HEADER_HEIGHT,
+            Disc.chordInBand(R_HEADER_CHORD_Y, R_HEADER_CHORD_Y) * BAND_SAFETY,
+        )
     }
 }

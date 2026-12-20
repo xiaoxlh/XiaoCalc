@@ -106,7 +106,11 @@ fun WelcomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(scaled(layout.header.top)))
-            WatchHeader(zone = layout.header, center = { ClockText(time, scroll = policyScroll) })
+            // 传 zone 才会走圆屏的弧形胶囊分支（不传就画成直胶囊）
+            WatchHeader(
+                zone = layout.header,
+                center = { ClockText(time, scroll = policyScroll, zone = layout.header) },
+            )
             Spacer(Modifier.height(scaled(layout.content.top - layout.header.bottom)))
             AnimatedContent(
                 targetState = step,

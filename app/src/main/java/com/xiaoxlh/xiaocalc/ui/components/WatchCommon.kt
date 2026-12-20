@@ -381,8 +381,8 @@ fun ClockText(
     }
 }
 
-/** 胶囊中心距屏幕顶端的设计单位：越小越贴边 */
-private const val CLOCK_CENTER_Y = 24f
+/** 胶囊中心距屏幕顶端的设计单位：越小越贴边（18 时弧带外沿距屏幕顶约 6du） */
+private const val CLOCK_CENTER_Y = 18f
 
 /** 胶囊条带粗细 */
 private const val CLOCK_BAND_DU = 22f

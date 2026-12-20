@@ -221,7 +221,27 @@ class WatchScreenshotTest {
                         controller = controller,
                         time = "10:24",
                         onNavigate = {},
-                        scroll = rememberScrollState(900),
+                        scroll = rememberScrollState(1150),
+                    )
+                }
+            }
+        }
+    }
+
+    /** 设置页「显示与反馈」里的「表达式字号」滑杆（0.85–1.60×，默认 1.00×）。 */
+    @Test
+    fun settings_expr_slider() {
+        val controller = state()
+        controller.updateSettings { it.copy(expressionScale = 1.35f) }
+        paparazzi.unsafeUpdateConfig(deviceConfig = roundWatch)
+        paparazzi.snapshot(name = "settings_expr_slider") {
+            XiaoCalcTheme(theme = controller.settings.themeSpec()) {
+                WatchFrame(modifier = Modifier.fillMaxSize()) {
+                    SettingsScreen(
+                        controller = controller,
+                        time = "10:24",
+                        onNavigate = {},
+                        scroll = rememberScrollState(780),
                     )
                 }
             }
@@ -303,6 +323,43 @@ class WatchScreenshotTest {
         }
         controller.onKey(CalcKey.Equals)
         snapshot("calculator_error") {
+            CalculatorScreen(controller = controller, time = "10:24", onNavigate = {})
+        }
+    }
+
+    /** 表达式字号系数调大（1.35×）：表达式行变高、结果上限相应变小。 */
+    @Test
+    fun calculator_expr_scale() {
+        val controller = state(result = "12345×678")
+        controller.updateSettings { it.copy(expressionScale = 1.35f) }
+        snapshot("calculator_expr_scale") {
+            CalculatorScreen(controller = controller, time = "10:24", onNavigate = {})
+        }
+    }
+
+    /** 表达式字号系数调大后出错：错误提示不能超过结果行当前的高度上限。 */
+    @Test
+    fun calculator_expr_scale_error() {
+        val controller = state()
+        controller.updateSettings { it.copy(expressionScale = 1.35f) }
+        for (c in "50÷0") {
+            when (c) {
+                in '0'..'9' -> controller.onKey(CalcKey.Digit(c))
+                '÷' -> controller.onKey(CalcKey.Divide)
+            }
+        }
+        controller.onKey(CalcKey.Equals)
+        snapshot("calculator_expr_scale_error") {
+            CalculatorScreen(controller = controller, time = "10:24", onNavigate = {})
+        }
+    }
+
+    /** 表达式字号系数拉满（1.6×）时的长表达式 + 长结果。 */
+    @Test
+    fun calculator_expr_scale_max() {
+        val controller = state(result = "99999999×99999999")
+        controller.updateSettings { it.copy(expressionScale = CalcSettings.EXPRESSION_SCALE_MAX) }
+        snapshot("calculator_expr_scale_max") {
             CalculatorScreen(controller = controller, time = "10:24", onNavigate = {})
         }
     }

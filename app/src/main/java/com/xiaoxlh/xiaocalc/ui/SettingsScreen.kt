@@ -51,6 +51,7 @@ import com.xiaoxlh.xiaocalc.ui.components.WatchScrollPage
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollIndicator
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
 import kotlin.math.roundToInt
+import java.util.Locale
 
 @Composable
 fun SettingsScreen(
@@ -147,6 +148,23 @@ fun SettingsScreen(
                     description = "在结果中每 3 位数字插入一个逗号",
                     checked = settings.groupDigits,
                     onToggle = { value -> controller.updateSettings { it.copy(groupDigits = value) } },
+                    modifier = Modifier.curvedItem(),
+                )
+                Spacer(Modifier.height(scaled(6f)))
+                SliderRow(
+                    title = "表达式字号",
+                    valueLabel = String.format(Locale.US, "%.2f×", settings.expressionScale),
+                    value = settings.expressionScale,
+                    steps = EXPRESSION_SCALE_STEPS,
+                    valueRange = CalcSettings.EXPRESSION_SCALE_MIN..CalcSettings.EXPRESSION_SCALE_MAX,
+                    onValueChange = { raw ->
+                        val next = snapExpressionScale(raw)
+                        if (next != settings.expressionScale) {
+                            haptics(false)
+                            controller.updateSettings { it.copy(expressionScale = next) }
+                        }
+                    },
+                    description = "表达式放大时，结果的最大字号相应变小",
                     modifier = Modifier.curvedItem(),
                 )
                 Spacer(Modifier.height(scaled(6f)))
@@ -270,3 +288,19 @@ private fun DiagnosticsEntry(onClick: () -> Unit) {
         textAlign = TextAlign.Start,
     )
 }
+
+/** 表达式字号滑块：0.85–1.60×，步进 0.05×（计算 Compose Slider 两端的中间档数）。 */
+private val EXPRESSION_SCALE_STEPS: Int =
+    ((CalcSettings.EXPRESSION_SCALE_MAX - CalcSettings.EXPRESSION_SCALE_MIN) /
+        CalcSettings.EXPRESSION_SCALE_STEP).roundToInt() - 1
+
+/** 把滑块给出的浮点值量化到 0.05× 网格，避免 0.1+0.2 式的累积误差写进设置。 */
+private fun snapExpressionScale(raw: Float): Float {
+    val step = CalcSettings.EXPRESSION_SCALE_STEP
+    val index = (raw / step).roundToInt().coerceIn(
+        (CalcSettings.EXPRESSION_SCALE_MIN / step).roundToInt(),
+        (CalcSettings.EXPRESSION_SCALE_MAX / step).roundToInt(),
+    )
+    return index * step
+}
+

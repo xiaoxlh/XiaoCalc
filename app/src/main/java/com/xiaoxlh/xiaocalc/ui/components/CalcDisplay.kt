@@ -35,6 +35,7 @@ import com.xiaoxlh.xiaocalc.adaptive.WatchLayout
 import com.xiaoxlh.xiaocalc.adaptive.Zone
 import com.xiaoxlh.xiaocalc.adaptive.scaled
 import com.xiaoxlh.xiaocalc.adaptive.scaledSp
+import com.xiaoxlh.xiaocalc.calc.CalcSettings
 import com.xiaoxlh.xiaocalc.design.MISANS_LINE_HEIGHT_RATIO
 import com.xiaoxlh.xiaocalc.design.Motion
 import com.xiaoxlh.xiaocalc.design.NumTextStyle
@@ -62,6 +63,12 @@ fun CalcDisplay(
     expressionRowDu: Float = EXPRESSION_ROW_DU,
 
     expressionMaxFontDu: Float = EXPRESSION_MAX_FONT_DU,
+
+    /**
+     * 表达式字号系数（用户可在设置里连续调节）：只放大/缩小表达式行，显示区总高不变，
+     * 多出来的高度从结果行的上限里扣。
+     */
+    expressionScale: Float = 1f,
 ) {
     val errorColor = MaterialTheme.colorScheme.error
     val resultColor = MaterialTheme.colorScheme.onBackground
@@ -79,7 +86,15 @@ fun CalcDisplay(
     val density = LocalDensity.current
     val shakePx = with(density) { scaled(7f).toPx() }
 
-    val resultMaxFontDu = (zone.height - expressionRowDu) / MISANS_LINE_HEIGHT_RATIO * 0.98f
+    val exprScale = expressionScale
+        .takeIf { it.isFinite() }
+        ?.coerceIn(CalcSettings.EXPRESSION_SCALE_MIN, CalcSettings.EXPRESSION_SCALE_MAX)
+        ?: 1f
+    val exprRowDu = expressionRowDu * exprScale
+    val exprMaxFontDu = expressionMaxFontDu * exprScale
+    val resultMaxFontDu = (zone.height - exprRowDu) / MISANS_LINE_HEIGHT_RATIO * 0.98f
+    // 错误提示比结果占得高一些，但同样不能超过结果行当前的高度上限（否则放大表达式会被裁切）。
+    val errorMaxFontDu = minOf(ERROR_MAX_FONT_DU, resultMaxFontDu)
 
     Column(
         modifier = modifier
@@ -88,7 +103,7 @@ fun CalcDisplay(
         verticalArrangement = Arrangement.Bottom,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(scaled(expressionRowDu)),
+            modifier = Modifier.fillMaxWidth().height(scaled(exprRowDu)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (expressionLeading != null) {
@@ -107,7 +122,7 @@ fun CalcDisplay(
                     AutoSizeText(
                         text = expression,
                         maxWidth = available,
-                        maxFontSize = scaledSp(expressionMaxFontDu),
+                        maxFontSize = scaledSp(exprMaxFontDu),
                         minFontSize = scaledSp(13f),
                         color = expressionColor,
                         fontWeight = FontWeight.Medium,
@@ -167,7 +182,7 @@ fun CalcDisplay(
                                 text = state.text,
                                 maxWidth = available,
                                 maxFontSize = scaledSp(
-                                    if (state.isError) ERROR_MAX_FONT_DU else resultMaxFontDu,
+                                if (state.isError) errorMaxFontDu else resultMaxFontDu,
                                 ),
                                 minFontSize = scaledSp(15f),
                                 color = if (state.isError) errorColor else resultColor,

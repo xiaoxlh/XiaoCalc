@@ -142,6 +142,7 @@ fun CalculatorScreen(
                 zone = layout.display,
                 expressionScroll = expressionScroll,
                 resultScroll = resultScroll,
+                expressionScale = controller.settings.expressionScale,
             )
             Spacer(Modifier.height(scaled(layout.keypad.top - layout.display.bottom)))
             if (toolsOpen) {

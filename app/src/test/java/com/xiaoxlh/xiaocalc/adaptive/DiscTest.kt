@@ -56,7 +56,7 @@ class DiscTest {
     fun `圆形屏每个分区的四角都在表盘内`() {
         val layout = WatchLayout.of(round = true)
         for ((name, zone) in zonesOf(layout)) {
-            assertCornersInsideDisc(name, zone)
+            assertZoneInsideDisc(name, zone)
         }
     }
 
@@ -220,7 +220,7 @@ class DiscTest {
             )
             assertTrue("round=$round 操作行超出表盘", layout.actionRow.bottom <= Disc.DESIGN)
             if (round) {
-                zones.forEach { (name, zone) -> assertCornersInsideDisc(name, zone) }
+                zones.forEach { (name, zone) -> assertZoneInsideDisc(name, zone) }
             }
         }
     }
@@ -284,6 +284,24 @@ class DiscTest {
         for (y in listOf(zone.top, zone.bottom)) {
             assertTrue(
                 "$name 的左下/右下角 (x=${-half}, y=$y) 落在表盘外",
+                pointInsideDisc(half, y),
+            )
+        }
+    }
+
+    /**
+     * 圆屏顶栏是「内容线」而不是整块矩形：时钟弧胶囊和两侧图标排在 `R_HEADER_CHORD_Y` 这条线上，
+     * 顶边两角本来就落在圆外；因此顶栏只校验内容线（图标中心高度）与底边的半宽在盘内。
+     */
+    private fun assertZoneInsideDisc(name: String, zone: Zone) {
+        if (name != "header") {
+            assertCornersInsideDisc(name, zone)
+            return
+        }
+        val half = zone.maxWidth / 2f
+        for (y in listOf(WatchLayout.R_HEADER_CHORD_Y, zone.bottom)) {
+            assertTrue(
+                "$name 在 y=$y 处的半宽 $half 落在表盘外",
                 pointInsideDisc(half, y),
             )
         }
