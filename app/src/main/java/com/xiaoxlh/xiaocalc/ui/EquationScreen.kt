@@ -8,7 +8,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +66,7 @@ import com.xiaoxlh.xiaocalc.ui.components.ExpressionEditor
 import com.xiaoxlh.xiaocalc.ui.components.PageTitle
 import com.xiaoxlh.xiaocalc.ui.components.RotaryHandler
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
+import com.xiaoxlh.xiaocalc.ui.components.WatchBackButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchIcons
 import com.xiaoxlh.xiaocalc.ui.components.WatchVectorIcons
 import com.xiaoxlh.xiaocalc.ui.components.overlayBlur
@@ -82,6 +82,7 @@ fun EquationScreen(
     hapticsEnabled: Boolean,
     onNavigate: (AppPage) -> Unit,
     modifier: Modifier = Modifier,
+    showBackButton: Boolean = false,
 ) {
     val haptics = rememberKeyHaptics(hapticsEnabled)
     val resultScroll = rememberScrollState()
@@ -128,6 +129,17 @@ fun EquationScreen(
             Spacer(Modifier.height(scaled(zones.header.top)))
             WatchHeader(
                 zone = zones.header,
+                leading = {
+                    if (showBackButton) {
+                        WatchBackButton(
+                            onClick = {
+                                haptics(false)
+                                onNavigate(AppPage.CALCULATOR)
+                            },
+                            contentDescription = "返回计算器",
+                        )
+                    }
+                },
                 center = { ClockText(time, zone = zones.header, pill = false) },
             )
             Spacer(Modifier.height(scaled(zones.title.top - zones.header.bottom)))
@@ -149,13 +161,7 @@ fun EquationScreen(
                     editorOpen = true
                 },
             )
-            Spacer(Modifier.height(scaled(zones.symbols.top - zones.form.bottom)))
-            SymbolStrip(
-                zone = zones.symbols,
-                hapticsEnabled = hapticsEnabled,
-                onInsert = { state.insert(it) },
-            )
-            Spacer(Modifier.height(scaled(zones.mode.top - zones.symbols.bottom)))
+            Spacer(Modifier.height(scaled(zones.solve.top - zones.form.bottom)))
             // 一元 / 二元 segmented 与「求解」按钮同一行：左 2/3 切换模式，右 1/3 主按钮求解
             Row(
                 modifier = Modifier
@@ -234,8 +240,6 @@ private data class EquationZones(
     val header: Zone,
     val title: Zone,
     val form: Zone,
-    val symbols: Zone,
-    val mode: Zone,
     val solve: Zone,
     val result: Zone,
 )
@@ -248,10 +252,8 @@ private fun equationZones(): EquationZones {
         header = zone(16f, 40f),
         title = zone(58f, 36f),
         form = zone(98f, 86f),
-        symbols = zone(190f, 30f),
-        mode = zone(226f, 42f),
-        solve = zone(226f, 42f),
-        result = zone(274f, 78f),
+        solve = zone(190f, 42f),
+        result = zone(238f, 118f),
     )
 }
 
@@ -339,52 +341,6 @@ private fun EquationField(
 }
 
 private const val FIELD_GAP_DU = 8f
-
-private val SYMBOLS = listOf("^", "(", ")", "=", "x", "+", "−", "×", "÷", "√", "π", ".")
-
-@Composable
-private fun SymbolStrip(
-    zone: Zone,
-    hapticsEnabled: Boolean,
-    onInsert: (String) -> Unit,
-) {
-    val haptics = rememberKeyHaptics(hapticsEnabled)
-    val gap = WatchLayout.KEY_GAP
-    val chipWidth = 40f
-    val stripScroll = rememberScrollState()
-    Box(
-        modifier = Modifier
-            .width(scaled(zone.maxWidth))
-            .height(scaled(zone.height)),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(stripScroll),
-            horizontalArrangement = Arrangement.spacedBy(scaled(gap)),
-        ) {
-            for (symbol in SYMBOLS) {
-                CalcKeyButton(
-                    key = CalcKey.PageMain,
-                    widthDu = chipWidth,
-                    heightDu = zone.height,
-                    hapticsEnabled = hapticsEnabled,
-                    onKey = {
-                        haptics(false)
-                        onInsert(if (symbol == "−") "-" else if (symbol == "×") "*" else if (symbol == "÷") "/" else symbol)
-                    },
-                    glyphOverride = symbol,
-                    fontSizeOverride = scaledSp(18f),
-                    fontWeightOverride = FontWeight.Bold,
-                    shape = RoundedCornerShape(percent = 32),
-                    containerOverride = MaterialTheme.colorScheme.surfaceContainer,
-                    contentOverride = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-    }
-}
 
 @Composable
 private fun ModeSwitch(
@@ -489,9 +445,9 @@ private fun ResultArea(
             Text(
                 text = "点击「→」以继续",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = scaledSp(16f),
+                fontSize = scaledSp(17f),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = scaled(10f)),
+                modifier = Modifier.fillMaxWidth().padding(top = scaled(12f)),
             )
             return@Column
         }
@@ -500,7 +456,7 @@ private fun ResultArea(
             Text(
                 text = error,
                 color = MaterialTheme.colorScheme.error,
-                fontSize = scaledSp(19f),
+                fontSize = scaledSp(22f),
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 style = NumTextStyle,
@@ -510,7 +466,7 @@ private fun ResultArea(
             Text(
                 text = outcome.text,
                 color = MaterialTheme.colorScheme.onBackground,
-                fontSize = scaledSp(21f),
+                fontSize = scaledSp(25f),
                 fontWeight = FontWeight.Black,
                 textAlign = TextAlign.Center,
                 style = NumTextStyle,
@@ -518,7 +474,7 @@ private fun ResultArea(
             )
         }
         if (outcome.steps.isNotEmpty()) {
-            Spacer(Modifier.height(scaled(6f)))
+            Spacer(Modifier.height(scaled(10f)))
             StepToggle(open = stepsOpen, onClick = onToggleSteps)
             AnimatedVisibility(
                 visible = stepsOpen,
@@ -533,7 +489,7 @@ private fun ResultArea(
                         Text(
                             text = line,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = scaledSp(15f),
+                            fontSize = scaledSp(16f),
                             style = NumTextStyle,
                             modifier = Modifier.padding(vertical = scaled(1f)),
                         )

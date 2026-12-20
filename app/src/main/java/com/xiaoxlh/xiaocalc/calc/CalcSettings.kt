@@ -26,6 +26,9 @@ data class CalcSettings(
     val decimals: Int = FULL,
 
     val blurEnabled: Boolean = true,
+
+    /** 是否在各二级页页头显示页内返回按钮（OPPO 等没有系统级右滑返回的手表） */
+    val showBackButton: Boolean = false,
 ) {
     companion object {
         const val FULL = 16
@@ -40,5 +43,6 @@ data class CalcSettings(
         const val KEY_NETWORK = "allow_network"
         const val KEY_DECIMALS = "decimals"
         const val KEY_BLUR = "blur_enabled"
+        const val KEY_BACK_BUTTON = "show_back_button"
     }
 }

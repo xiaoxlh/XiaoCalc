@@ -59,6 +59,7 @@ import com.xiaoxlh.xiaocalc.ui.components.SectionLabel
 import com.xiaoxlh.xiaocalc.ui.components.SliderRow
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollIndicator
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollPage
+import com.xiaoxlh.xiaocalc.ui.components.WatchBackButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchVectorIcons
 import com.xiaoxlh.xiaocalc.ui.components.overlayScrim
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
@@ -71,6 +72,7 @@ fun ThemeScreen(
     onNavigate: (AppPage) -> Unit,
     modifier: Modifier = Modifier,
     scroll: ScrollState = rememberScrollState(),
+    showBackButton: Boolean = false,
 ) {
     val layout = LocalWatchMetrics.current.layout
     val haptics = rememberKeyHaptics(controller.settings.haptics)
@@ -93,6 +95,16 @@ fun ThemeScreen(
             layout = layout,
             scroll = scroll,
             modifier = Modifier.fillMaxSize(),
+            leading = {
+                if (showBackButton) {
+                    WatchBackButton(
+                        onClick = {
+                            haptics(false)
+                            onNavigate(AppPage.SETTINGS)
+                        },
+                    )
+                }
+            },
             center = { ClockText(time, scroll = scroll, zone = layout.header) },
             onViewportChanged = { viewport = it },
         ) {

@@ -25,10 +25,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,7 +74,7 @@ private const val POLICY =
         "用户可随时停止使用应用，开发者将不定期提供软件更新，请至分发渠道下载或自行从源码构建。" +
         "继续使用即表示您已阅读并同意上述条款。"
 
-private const val STEP_COUNT = 2
+private const val STEP_COUNT = 3
 
 val LocalEntranceAnimation = androidx.compose.runtime.staticCompositionLocalOf { true }
 
@@ -83,6 +85,8 @@ fun WelcomeScreen(
     modifier: Modifier = Modifier,
 
     startStep: Int = 0,
+    showBackButton: Boolean = false,
+    onShowBackButtonChange: (Boolean) -> Unit = {},
 ) {
     val layout = LocalWatchMetrics.current.layout
     val haptics = rememberKeyHaptics(true)
@@ -91,9 +95,12 @@ fun WelcomeScreen(
     val policyScroll = rememberScrollState()
     var policyViewport by remember { mutableStateOf(IntSize.Zero) }
     val atBottom = policyScroll.maxValue == 0 || policyScroll.value >= policyScroll.maxValue
+    val guideScroll = rememberScrollState()
+    var guideViewport by remember { mutableStateOf(IntSize.Zero) }
+    val activeScroll = if (step == 2) guideScroll else policyScroll
 
     Box(modifier.fillMaxSize()) {
-        RotaryScrollHandler(AppPage.WELCOME, policyScroll)
+        RotaryScrollHandler(AppPage.WELCOME, activeScroll)
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -120,23 +127,22 @@ fun WelcomeScreen(
                     .width(scaled(layout.content.maxWidth))
                     .height(scaled(layout.content.height)),
             ) { current ->
-                if (current == 0) {
-                    IntroStep(
+                when (current) {
+                    0 -> IntroStep(
                         onNext = {
                             haptics(false)
                             step = 1
                         },
                         pageLabel = "1",
                     )
-                } else {
-                    PolicyStep(
+                    1 -> PolicyStep(
                         atBottom = atBottom,
                         scrollState = policyScroll,
                         onScrolled = { policyViewport = it },
                         onNext = {
                             if (atBottom) {
                                 haptics(true)
-                                onComplete()
+                                step = 2
                             } else {
                                 haptics(false)
                                 hintVisible = true
@@ -144,12 +150,25 @@ fun WelcomeScreen(
                         },
                         pageLabel = "2",
                     )
+                    else -> GuideStep(
+                        showBackButton = showBackButton,
+                        onShowBackButtonChange = onShowBackButtonChange,
+                        scrollState = guideScroll,
+                        onScrolled = { guideViewport = it },
+                        onNext = {
+                            haptics(true)
+                            onComplete()
+                        },
+                        pageLabel = "3",
+                    )
                 }
             }
             Spacer(Modifier.weight(1f))
         }
         if (step == 1) {
             WatchScrollIndicator(scroll = policyScroll, viewportPx = policyViewport.height.toFloat())
+        } else if (step == 2 && guideScroll.maxValue > 0) {
+            WatchScrollIndicator(scroll = guideScroll, viewportPx = guideViewport.height.toFloat())
         }
     }
 }
@@ -264,6 +283,104 @@ private fun PolicyStep(
             onClick = onNext,
         )
     }
+}
+
+@Composable
+private fun GuideStep(
+    showBackButton: Boolean,
+    onShowBackButtonChange: (Boolean) -> Unit,
+    scrollState: androidx.compose.foundation.ScrollState,
+    onScrolled: (IntSize) -> Unit,
+    onNext: () -> Unit,
+    pageLabel: String,
+) {
+    val haptics = rememberKeyHaptics(true)
+    Column(modifier = Modifier.fillMaxSize()) {
+        PageTitle("使用指南", fontSizeDu = 20f)
+        Spacer(Modifier.height(scaled(4f)))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .onSizeChanged(onScrolled)
+                .verticalScroll(scrollState),
+            verticalArrangement = Arrangement.spacedBy(scaled(3f)),
+        ) {
+            GuideTip("表冠", "转动可滚动列表、调节数值")
+            GuideTip("返回", "左缘右滑返回；或在下方开启页内返回键")
+            GuideTip("输入", "点输入框或铅笔，用内置键盘")
+            Spacer(Modifier.height(scaled(3f)))
+            GuideBackSwitch(
+                checked = showBackButton,
+                onCheckedChange = { value ->
+                    haptics(value)
+                    onShowBackButtonChange(value)
+                },
+            )
+        }
+        Spacer(Modifier.height(scaled(2f)))
+        StepFooter(
+            pageLabel = pageLabel,
+            enabled = true,
+            hint = null,
+            onClick = onNext,
+        )
+        Spacer(Modifier.height(scaled(6f)))
+    }
+}
+
+@Composable
+private fun GuideTip(label: String, text: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = scaledSp(14f),
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            modifier = Modifier.width(scaled(44f)),
+        )
+        Text(
+            text = text,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = scaledSp(14f),
+            lineHeight = scaledSp(19f),
+            fontWeight = FontWeight.Normal,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun GuideBackSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    SwitchButton(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(scaled(18f))),
+        label = {
+            Text(
+                text = "显示页内返回按钮",
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = scaledSp(17f),
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+        },
+        secondaryLabel = {
+            Text(
+                text = "无右滑返回时建议开启",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = scaledSp(12f),
+                fontWeight = FontWeight.Normal,
+                maxLines = 1,
+            )
+        },
+    )
 }
 
 @Composable

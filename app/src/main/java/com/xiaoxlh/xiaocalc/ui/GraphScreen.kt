@@ -81,6 +81,7 @@ import com.xiaoxlh.xiaocalc.ui.components.ClockText
 import com.xiaoxlh.xiaocalc.ui.components.ExpressionEditor
 import com.xiaoxlh.xiaocalc.ui.components.RotaryHandler
 import com.xiaoxlh.xiaocalc.ui.components.WatchHeader
+import com.xiaoxlh.xiaocalc.ui.components.WatchBackButton
 import com.xiaoxlh.xiaocalc.ui.components.WatchVectorIcons
 import com.xiaoxlh.xiaocalc.ui.components.discClip
 import com.xiaoxlh.xiaocalc.ui.components.overlayBlur
@@ -122,6 +123,7 @@ fun GraphScreen(
     hapticsEnabled: Boolean,
     onNavigate: (AppPage) -> Unit,
     modifier: Modifier = Modifier,
+    showBackButton: Boolean = false,
 ) {
     val metrics = LocalWatchMetrics.current
     val layout = remember(metrics.layout.round) { WatchLayout.equation(metrics.layout.round) }
@@ -304,6 +306,17 @@ fun GraphScreen(
                 Spacer(Modifier.height(scaled(layout.header.top)))
                 WatchHeader(
                     zone = layout.header,
+                    leading = {
+                        if (showBackButton) {
+                            WatchBackButton(
+                                onClick = {
+                                    haptics(false)
+                                    onNavigate(AppPage.CALCULATOR)
+                                },
+                                contentDescription = "返回计算器",
+                            )
+                        }
+                    },
                     center = { ClockText(time, zone = layout.header, pill = false) },
                 )
                 Spacer(Modifier.height(scaled(POINT_TOP_DU - layout.header.bottom)))

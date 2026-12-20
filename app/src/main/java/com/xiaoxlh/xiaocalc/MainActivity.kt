@@ -17,6 +17,8 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -28,11 +30,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.xiaoxlh.xiaocalc.adaptive.WatchFrame
+import com.xiaoxlh.xiaocalc.adaptive.LocalWatchMetrics
 import com.xiaoxlh.xiaocalc.calc.CalculatorState
 import com.xiaoxlh.xiaocalc.calc.CurrencyState
 import com.xiaoxlh.xiaocalc.calc.EquationState
@@ -62,6 +66,8 @@ import com.xiaoxlh.xiaocalc.ui.components.RotaryProbe
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.hypot
 import kotlinx.coroutines.delay
 
 private const val ROTARY_TAG = "XiaoCalcRotary"
@@ -138,8 +144,8 @@ private fun XiaoCalcApp(stores: Stores, welcomeCompleted: Boolean) {
         }
     }
 
-    BackHandler(enabled = page != AppPage.CALCULATOR) {
-        page = AppPage.CALCULATOR
+    BackHandler(enabled = page != AppPage.CALCULATOR && page != AppPage.WELCOME) {
+        page = backTarget(page)
     }
 
     val rotaryHub = LocalRotaryHub.current
@@ -179,7 +185,13 @@ private fun XiaoCalcApp(stores: Stores, welcomeCompleted: Boolean) {
                             ),
                     )
                 },
-                modifier = Modifier.clipToBounds(),
+                modifier = Modifier
+                    .clipToBounds()
+                    .edgeSwipeBack(
+                        enabled = page != AppPage.CALCULATOR && page != AppPage.WELCOME,
+                        round = LocalWatchMetrics.current.round,
+                        onBack = { page = backTarget(page) },
+                    ),
                 label = "page",
             ) { target ->
                 when (target) {
@@ -188,6 +200,10 @@ private fun XiaoCalcApp(stores: Stores, welcomeCompleted: Boolean) {
                         onComplete = {
                             stores.markWelcomeCompleted()
                             page = AppPage.CALCULATOR
+                        },
+                        showBackButton = controller.settings.showBackButton,
+                        onShowBackButtonChange = { value ->
+                            controller.updateSettings { it.copy(showBackButton = value) }
                         },
                     )
                     AppPage.CALCULATOR -> CalculatorScreen(
@@ -199,21 +215,25 @@ private fun XiaoCalcApp(stores: Stores, welcomeCompleted: Boolean) {
                         controller = controller,
                         time = time,
                         onNavigate = { page = it },
+                        showBackButton = controller.settings.showBackButton,
                     )
                     AppPage.SETTINGS -> SettingsScreen(
                         controller = controller,
                         time = time,
                         onNavigate = { page = it },
+                        showBackButton = controller.settings.showBackButton,
                     )
                     AppPage.THEME -> ThemeScreen(
                         controller = controller,
                         time = time,
                         onNavigate = { page = it },
+                        showBackButton = controller.settings.showBackButton,
                     )
                     AppPage.DIAGNOSTICS -> DiagnosticsScreen(
                         time = time,
                         hapticsEnabled = controller.settings.haptics,
                         onNavigate = { page = it },
+                        showBackButton = controller.settings.showBackButton,
                     )
                     AppPage.UNITS -> UnitsScreen(
                         converter = converter,
@@ -221,6 +241,7 @@ private fun XiaoCalcApp(stores: Stores, welcomeCompleted: Boolean) {
                         time = time,
                         hapticsEnabled = controller.settings.haptics,
                         onNavigate = { page = it },
+                        showBackButton = controller.settings.showBackButton,
                     )
                     AppPage.EQUATION -> EquationScreen(
                         state = equation,
@@ -228,6 +249,7 @@ private fun XiaoCalcApp(stores: Stores, welcomeCompleted: Boolean) {
                         time = time,
                         hapticsEnabled = controller.settings.haptics,
                         onNavigate = { page = it },
+                        showBackButton = controller.settings.showBackButton,
                     )
                     AppPage.GRAPH -> GraphScreen(
                         state = graph,
@@ -235,6 +257,7 @@ private fun XiaoCalcApp(stores: Stores, welcomeCompleted: Boolean) {
                         time = time,
                         hapticsEnabled = controller.settings.haptics,
                         onNavigate = { page = it },
+                        showBackButton = controller.settings.showBackButton,
                     )
                     AppPage.CURRENCY -> CurrencyScreen(
                         state = currency,
@@ -246,7 +269,69 @@ private fun XiaoCalcApp(stores: Stores, welcomeCompleted: Boolean) {
                         onAuthorize = {
                             controller.updateSettings { it.copy(allowNetwork = true) }
                         },
+                        showBackButton = controller.settings.showBackButton,
                     )
+                }
+            }
+        }
+    }
+}
+
+private fun backTarget(page: AppPage): AppPage = when (page) {
+    AppPage.THEME, AppPage.DIAGNOSTICS -> AppPage.SETTINGS
+    else -> AppPage.CALCULATOR
+}
+
+/**
+ * 从屏幕左缘向右滑动返回上一级。
+ *
+ * 圆屏只有贴着圆周的一圈可用，所以起点判据是「在左半圆且距边缘 band 以内」；方屏 / 宽窗则
+ * 直接看左边缘一条竖带。子组件（滑块、图表拖动、历史滑动删除等）一旦消费事件就立即放弃，
+ * 不抢它们的横向手势；竖直方向的滑动也放行给列表。
+ */
+private fun Modifier.edgeSwipeBack(
+    enabled: Boolean,
+    round: Boolean,
+    onBack: () -> Unit,
+): Modifier = if (!enabled) {
+    this
+} else {
+    pointerInput(round) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val width = size.width.toFloat()
+            val height = size.height.toFloat()
+            val edge = if (round) width * 0.075f else width * 0.10f
+            val start = down.position
+            val fromEdge = if (round) {
+                val dx = start.x - width / 2f
+                val dy = start.y - height / 2f
+                dx < 0f && hypot(dx, dy) >= width / 2f - edge
+            } else {
+                start.x <= edge
+            }
+            if (!fromEdge) return@awaitEachGesture
+
+            var claimed = false
+            var tracking = true
+            while (tracking) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed || change.isConsumed) break
+                val dx = change.position.x - start.x
+                val dy = change.position.y - start.y
+                if (!claimed) {
+                    when {
+                        dx > viewConfiguration.touchSlop && dx > abs(dy) * 1.5f -> claimed = true
+                        abs(dy) > viewConfiguration.touchSlop -> tracking = false
+                    }
+                }
+                if (claimed) {
+                    change.consume()
+                    if (dx >= width * 0.22f) {
+                        onBack()
+                        tracking = false
+                    }
                 }
             }
         }

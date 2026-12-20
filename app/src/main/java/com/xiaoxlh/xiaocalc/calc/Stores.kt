@@ -76,6 +76,7 @@ class SharedPreferencesStores(context: Context) : Stores {
             .getInt(CalcSettings.KEY_DECIMALS, CalcSettings.FULL)
             .coerceIn(0, CalcSettings.FULL),
         blurEnabled = settingsPrefs.getBoolean(CalcSettings.KEY_BLUR, true),
+        showBackButton = settingsPrefs.getBoolean(CalcSettings.KEY_BACK_BUTTON, false),
     )
 
     override fun save(settings: CalcSettings) {
@@ -94,6 +95,7 @@ class SharedPreferencesStores(context: Context) : Stores {
             .putBoolean(CalcSettings.KEY_NETWORK, settings.allowNetwork)
             .putInt(CalcSettings.KEY_DECIMALS, settings.decimals.coerceIn(0, CalcSettings.FULL))
             .putBoolean(CalcSettings.KEY_BLUR, settings.blurEnabled)
+            .putBoolean(CalcSettings.KEY_BACK_BUTTON, settings.showBackButton)
             .apply()
     }
 

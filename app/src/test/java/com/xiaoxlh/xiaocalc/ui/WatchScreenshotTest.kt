@@ -325,6 +325,51 @@ class WatchScreenshotTest {
         }
     }
 
+    /** 欢迎流程第 3 步「使用指南」，以及其中的「页内返回按钮」开关。 */
+    @Test
+    fun welcome_guide() {
+        snapshot("welcome_guide") {
+            CompositionLocalProvider(LocalEntranceAnimation provides false) {
+                WelcomeScreen(
+                    time = "10:24",
+                    onComplete = {},
+                    startStep = 2,
+                    showBackButton = true,
+                )
+            }
+        }
+    }
+
+    /** 打开「页内返回按钮」后，设置页顶部左侧恢复返回键。 */
+    @Test
+    fun settings_back_button() {
+        snapshot("settings_back_button") {
+            SettingsScreen(
+                controller = state(),
+                time = "10:24",
+                onNavigate = {},
+                showBackButton = true,
+            )
+        }
+    }
+
+    /** 打开「页内返回按钮」后，单位换算页顶部左侧恢复返回键。 */
+    @Test
+    fun units_back_button() {
+        val converter = UnitConverterState()
+        converter.typeDigits("12.5")
+        snapshot("units_back_button") {
+            UnitsScreen(
+                converter = converter,
+                settings = CalcSettings(showBackButton = true),
+                time = "10:24",
+                hapticsEnabled = false,
+                onNavigate = {},
+                showBackButton = true,
+            )
+        }
+    }
+
     @Test
     fun diagnostics() {
         snapshot("diagnostics") {

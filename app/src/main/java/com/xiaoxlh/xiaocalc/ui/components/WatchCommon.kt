@@ -250,6 +250,37 @@ fun WatchGlyphButton(
     }
 }
 
+/**
+ * 页头左侧的返回按钮（由设置「页内返回按钮」控制是否显示）。
+ *
+ * 圆屏时向左上偏移，让圆形按钮停在时钟胶囊左下角的圆角空位里；
+ * 方屏没有圆弧收边，直接贴在头部左侧。
+ */
+@Composable
+fun WatchBackButton(
+    onClick: () -> Unit,
+    contentDescription: String = "返回",
+    modifier: Modifier = Modifier,
+) {
+    val round = LocalWatchMetrics.current.round
+    Box(
+        modifier = if (round) {
+            Modifier.offset(x = scaled(-16f), y = scaled(20f))
+        } else {
+            Modifier
+        },
+    ) {
+        WatchIconButton(
+            onClick = onClick,
+            icon = WatchIcons.Back,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.onSurface,
+            pill = true,
+            modifier = modifier,
+        )
+    }
+}
+
 @Composable
 fun ClockText(
     time: String,

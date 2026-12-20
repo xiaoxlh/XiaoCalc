@@ -63,6 +63,7 @@ import com.xiaoxlh.xiaocalc.ui.components.RotaryScrollHandler
 import com.xiaoxlh.xiaocalc.ui.components.curvedItem
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollIndicator
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollPage
+import com.xiaoxlh.xiaocalc.ui.components.WatchBackButton
 import com.xiaoxlh.xiaocalc.ui.components.overlayBlur
 import com.xiaoxlh.xiaocalc.ui.components.overlayScrim
 import com.xiaoxlh.xiaocalc.ui.components.rememberKeyHaptics
@@ -77,6 +78,7 @@ fun HistoryScreen(
     time: String,
     onNavigate: (AppPage) -> Unit,
     modifier: Modifier = Modifier,
+    showBackButton: Boolean = false,
 ) {
     val layout = LocalWatchMetrics.current.layout
     val haptics = rememberKeyHaptics(controller.settings.haptics)
@@ -119,6 +121,16 @@ fun HistoryScreen(
                 layout = layout,
                 scroll = scroll,
                 modifier = Modifier.fillMaxSize(),
+                leading = {
+                    if (showBackButton) {
+                        WatchBackButton(
+                            onClick = {
+                                haptics(false)
+                                onNavigate(AppPage.CALCULATOR)
+                            },
+                        )
+                    }
+                },
                 center = { ClockText(time, scroll = scroll, zone = layout.header) },
                 onViewportChanged = { viewport = it },
             ) {

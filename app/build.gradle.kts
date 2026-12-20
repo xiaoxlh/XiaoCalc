@@ -7,6 +7,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 
     id("app.cash.paparazzi")
+
+    // CN Wear Overlay：为小米/OPPO/华为手表补充 Wear Compose 表冠触觉常量、缺失的 Google Wear SDK 桩类，
+    // 以及旧 OPPO/华为的触觉常量直连；对原生 Wear OS 与未知平台原样透传。
+    id("cc.star0.wear.lib.cnwearoverlay") version "1.3.1"
 }
 
 android {
@@ -35,8 +39,8 @@ android {
         applicationId = "com.xiaoxlh.xiaocalc"
         minSdk = 26
         targetSdk = 34
-        versionCode = 30
-        versionName = "2.1.0"
+        versionCode = 31
+        versionName = "2.2.0"
     }
 
     buildTypes {

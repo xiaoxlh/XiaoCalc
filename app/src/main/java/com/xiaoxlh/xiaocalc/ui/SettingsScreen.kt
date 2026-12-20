@@ -44,6 +44,7 @@ import com.xiaoxlh.xiaocalc.ui.components.curvedItem
 import com.xiaoxlh.xiaocalc.ui.components.PageTitle
 import com.xiaoxlh.xiaocalc.ui.components.RotaryScrollHandler
 import com.xiaoxlh.xiaocalc.ui.components.SectionLabel
+import com.xiaoxlh.xiaocalc.ui.components.WatchBackButton
 import com.xiaoxlh.xiaocalc.ui.components.SettingRow
 import com.xiaoxlh.xiaocalc.ui.components.SliderRow
 import com.xiaoxlh.xiaocalc.ui.components.WatchScrollPage
@@ -58,6 +59,7 @@ fun SettingsScreen(
     onNavigate: (AppPage) -> Unit,
     modifier: Modifier = Modifier,
     scroll: ScrollState = rememberScrollState(),
+    showBackButton: Boolean = false,
 ) {
     val layout = LocalWatchMetrics.current.layout
     val haptics = rememberKeyHaptics(controller.settings.haptics)
@@ -70,6 +72,16 @@ fun SettingsScreen(
             layout = layout,
             scroll = scroll,
             modifier = Modifier.fillMaxSize(),
+            leading = {
+                if (showBackButton) {
+                    WatchBackButton(
+                        onClick = {
+                            haptics(false)
+                            onNavigate(AppPage.CALCULATOR)
+                        },
+                    )
+                }
+            },
             center = { ClockText(time, scroll = scroll, zone = layout.header) },
             onViewportChanged = { viewport = it },
         ) {
@@ -143,6 +155,16 @@ fun SettingsScreen(
                     description = "按键时轻微振动",
                     checked = settings.haptics,
                     onToggle = { value -> controller.updateSettings { it.copy(haptics = value) } },
+                    modifier = Modifier.curvedItem(),
+                )
+                Spacer(Modifier.height(scaled(6f)))
+                SettingRow(
+                    title = "页内返回按钮",
+                    description = "没有系统右滑返回时，在各页面顶部显示返回键",
+                    checked = settings.showBackButton,
+                    onToggle = { value ->
+                        controller.updateSettings { it.copy(showBackButton = value) }
+                    },
                     modifier = Modifier.curvedItem(),
                 )
                 Spacer(Modifier.height(scaled(14f)))
