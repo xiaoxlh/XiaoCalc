@@ -221,7 +221,7 @@ class WatchScreenshotTest {
                         controller = controller,
                         time = "10:24",
                         onNavigate = {},
-                        scroll = rememberScrollState(1150),
+                        scroll = rememberScrollState(1400),
                     )
                 }
             }
@@ -852,6 +852,124 @@ private fun currencySnapshot(name: String, state: CurrencyState) = snapshot(name
                     onCancel = {},
                     onDone = {},
                 )
+            }
+        }
+    }
+
+    /** 设置页「历史记录 · 保留条数」滑杆（5..100 + 最右无限；这里设为 30 条）。 */
+    @Test
+    fun settings_history_slider() {
+        val controller = state()
+        controller.updateSettings { it.copy(historyLimit = 30) }
+        paparazzi.unsafeUpdateConfig(deviceConfig = roundWatch)
+        paparazzi.snapshot(name = "settings_history_slider") {
+            XiaoCalcTheme(theme = controller.settings.themeSpec()) {
+                WatchFrame(modifier = Modifier.fillMaxSize()) {
+                    SettingsScreen(
+                        controller = controller,
+                        time = "10:24",
+                        onNavigate = {},
+                        scroll = rememberScrollState(960),
+                    )
+                }
+            }
+        }
+    }
+
+    /** 设置页底部「关于与帮助」三张入口卡片。 */
+    @Test
+    fun settings_about_cards() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = roundWatch)
+        paparazzi.snapshot(name = "settings_about_cards") {
+            XiaoCalcTheme(themeColor = ThemeColor.RED) {
+                WatchFrame(modifier = Modifier.fillMaxSize()) {
+                    SettingsScreen(
+                        controller = state(),
+                        time = "10:24",
+                        onNavigate = {},
+                        scroll = rememberScrollState(9999),
+                    )
+                }
+            }
+        }
+    }
+
+    /** 关于页顶部：应用信息 + 隐私说明 + 开源许可开头。 */
+    @Test
+    fun about_screen() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = roundWatch)
+        paparazzi.snapshot(name = "about_screen") {
+            XiaoCalcTheme(themeColor = ThemeColor.RED) {
+                WatchFrame(modifier = Modifier.fillMaxSize()) {
+                    AboutScreen(time = "10:24", onNavigate = {}, hapticsEnabled = false)
+                }
+            }
+        }
+    }
+
+    /** 关于页中部：开源项目卡片（GitHub 图标 + 地址 + 许可证）。 */
+    @Test
+    fun about_screen_oss() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = roundWatch)
+        paparazzi.snapshot(name = "about_screen_oss") {
+            XiaoCalcTheme(themeColor = ThemeColor.RED) {
+                WatchFrame(modifier = Modifier.fillMaxSize()) {
+                    AboutScreen(
+                        time = "10:24",
+                        onNavigate = {},
+                        hapticsEnabled = false,
+                        scroll = rememberScrollState(430),
+                    )
+                }
+            }
+        }
+    }
+
+    /** 关于页底部：最后一个开源项目 + 字体许可。 */
+    @Test
+    fun about_screen_bottom() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = roundWatch)
+        paparazzi.snapshot(name = "about_screen_bottom") {
+            XiaoCalcTheme(themeColor = ThemeColor.RED) {
+                WatchFrame(modifier = Modifier.fillMaxSize()) {
+                    AboutScreen(
+                        time = "10:24",
+                        onNavigate = {},
+                        hapticsEnabled = false,
+                        scroll = rememberScrollState(9999),
+                    )
+                }
+            }
+        }
+    }
+
+    /** 反馈与交流页。 */
+    @Test
+    fun feedback_screen() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = roundWatch)
+        paparazzi.snapshot(name = "feedback_screen") {
+            XiaoCalcTheme(themeColor = ThemeColor.RED) {
+                WatchFrame(modifier = Modifier.fillMaxSize()) {
+                    FeedbackScreen(time = "10:24", onNavigate = {}, hapticsEnabled = false)
+                }
+            }
+        }
+    }
+
+    /** 打开「页内返回按钮」后，关于页顶部左侧显示返回键。 */
+    @Test
+    fun about_back_button() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = roundWatch)
+        paparazzi.snapshot(name = "about_back_button") {
+            XiaoCalcTheme(themeColor = ThemeColor.RED) {
+                WatchFrame(modifier = Modifier.fillMaxSize()) {
+                    AboutScreen(
+                        time = "10:24",
+                        onNavigate = {},
+                        hapticsEnabled = false,
+                        showBackButton = true,
+                    )
+                }
             }
         }
     }

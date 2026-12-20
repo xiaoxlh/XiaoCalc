@@ -456,6 +456,97 @@ class CalculatorStateTest {
         s.insertSnippet("^(2)")
         assertEquals("5^(2)", s.expression)
     }
+
+    // ---- 历史记录保留条数（默认无限；5..100；滑条最右端 = 无限）----
+
+    @Test
+    fun `默认不限制历史条数`() {
+        assertEquals(0, settingsStore.load().historyLimit)
+        val saved = (1..120).map { HistoryEntry("$it+0", "$it", it.toLong()) }
+        historyStore.saveEntries(saved)
+        val s = state()
+        assertEquals(120, s.history.size)
+        s.type("1+1")
+        s.onKey(CalcKey.Equals)
+        assertEquals(121, s.history.size)
+    }
+
+    @Test
+    fun `设置保留条数后只保留最新若干条并落盘`() {
+        val s = state()
+        s.updateSettings { it.copy(historyLimit = 5) }
+        for (i in 1..8) {
+            s.type("$i+0")
+            s.onKey(CalcKey.Equals)
+        }
+        assertEquals(5, s.history.size)
+        assertEquals("8+0", s.history[0].expression)
+        assertEquals("4+0", s.history[4].expression)
+        assertEquals(5, historyStore.loadEntries().size)
+    }
+
+    @Test
+    fun `调小保留条数时立刻裁剪已有历史并落盘`() {
+        val s = state()
+        for (i in 1..8) {
+            s.type("$i+0")
+            s.onKey(CalcKey.Equals)
+        }
+        assertEquals(8, s.history.size)
+        s.updateSettings { it.copy(historyLimit = 5) }
+        assertEquals(5, s.history.size)
+        assertEquals("8+0", s.history[0].expression)
+        assertEquals("4+0", s.history[4].expression)
+        assertEquals(5, historyStore.loadEntries().size)
+
+        // 调回无限不会把已裁掉的记录找回来，但之后不再限制
+        s.updateSettings { it.copy(historyLimit = 0) }
+        s.type("9+0")
+        s.onKey(CalcKey.Equals)
+        assertEquals(6, s.history.size)
+    }
+
+    @Test
+    fun `启动时按已保存的保留条数裁剪旧历史`() {
+        // 历史按「新→旧」保存
+        historyStore.saveEntries((12 downTo 1).map { HistoryEntry("$it+0", "$it", it.toLong()) })
+        settingsStore.save(CalcSettings(historyLimit = 5))
+        val s = state()
+        assertEquals(5, s.history.size)
+        assertEquals("12+0", s.history[0].expression)
+    }
+
+    @Test
+    fun `撤销删除也不会超过保留条数`() {
+        val s = state()
+        s.updateSettings { it.copy(historyLimit = 5) }
+        for (i in 1..5) {
+            s.type("$i+0")
+            s.onKey(CalcKey.Equals)
+        }
+        val oldest = s.history.last()
+        s.removeHistory(oldest)
+        s.restoreHistory(oldest, 99)
+        assertEquals(5, s.history.size)
+    }
+
+    @Test
+    fun `历史保留条数滑条映射到 5 到 100 与无限`() {
+        assertEquals("无限", historyLimitLabel(0))
+        assertEquals("5 条", historyLimitLabel(5))
+        assertEquals("100 条", historyLimitLabel(100))
+
+        assertEquals(0f, historySliderValue(5))
+        assertEquals(95f, historySliderValue(100))
+        assertEquals(CalcSettings.HISTORY_SLIDER_MAX.toFloat(), historySliderValue(0))
+
+        assertEquals(5, historyLimitFromSlider(0f))
+        assertEquals(100, historyLimitFromSlider(95f))
+        assertEquals(0, historyLimitFromSlider(CalcSettings.HISTORY_SLIDER_MAX.toFloat()))
+        // 越界值收拢
+        assertEquals(0, historyLimitFromSlider(999f))
+        assertEquals(5, historyLimitFromSlider(-10f))
+    }
 }
 
 private fun CalculatorState.clearAll() {

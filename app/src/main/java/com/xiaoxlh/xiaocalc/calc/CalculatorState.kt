@@ -36,7 +36,7 @@ class CalculatorState(
     private var lastValue: java.math.BigDecimal? = null
 
     init {
-        history.addAll(historyStore.loadEntries().take(MAX_HISTORY))
+        history.addAll(historyStore.loadEntries().take(historyCap(settings.historyLimit)))
     }
 
     val displayExpression: String
@@ -232,8 +232,14 @@ class CalculatorState(
     fun updateSettings(transform: (CalcSettings) -> CalcSettings) {
         val updated = transform(settings)
         if (updated == settings) return
+        val previousLimit = settings.historyLimit
         settings = updated
         settingsStore.save(updated)
+        if (updated.historyLimit != previousLimit) {
+            // 调小保留条数时立刻裁剪已有历史并落盘，不等下一次计算。
+            trimHistory()
+            historyStore.saveEntries(history.toList())
+        }
     }
 
     fun toggleAngleUnit() {
@@ -248,7 +254,7 @@ class CalculatorState(
         val previous = history.firstOrNull()
         if (previous != null && previous.expression == expression && previous.result == result) return
         history.add(0, HistoryEntry(expression, result, now()))
-        while (history.size > MAX_HISTORY) history.removeAt(history.lastIndex)
+        trimHistory()
         historyStore.saveEntries(history.toList())
     }
 
@@ -270,8 +276,18 @@ class CalculatorState(
     fun restoreHistory(entry: HistoryEntry, index: Int) {
         if (history.any { it == entry }) return
         history.add(index.coerceIn(0, history.size), entry)
-        while (history.size > MAX_HISTORY) history.removeAt(history.lastIndex)
+        trimHistory()
         historyStore.saveEntries(history.toList())
+    }
+
+    /** 保留条数上限：0（默认）= 无限，其余按设置值。 */
+    private fun historyCap(limit: Int): Int =
+        if (limit <= CalcSettings.HISTORY_LIMIT_UNLIMITED) Int.MAX_VALUE else limit
+
+    /** 只保留最新的 [historyCap] 条，多出来的旧记录从尾部移除。 */
+    private fun trimHistory() {
+        val cap = historyCap(settings.historyLimit)
+        while (history.size > cap) history.removeAt(history.lastIndex)
     }
 
     fun reuse(entry: HistoryEntry) {
@@ -284,7 +300,6 @@ class CalculatorState(
     }
 
     private companion object {
-        const val MAX_HISTORY = 50
         const val BINARY_OPERATORS = "+-×÷^"
         val ATOMIC_TOKENS = listOf("sin(", "cos(", "tan(", "mod")
         val TRIG_FUNCTIONS = listOf("sin", "cos", "tan")

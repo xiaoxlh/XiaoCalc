@@ -82,6 +82,12 @@ class SharedPreferencesStores(context: Context) : Stores {
             .takeIf { it.isFinite() }
             ?.coerceIn(CalcSettings.EXPRESSION_SCALE_MIN, CalcSettings.EXPRESSION_SCALE_MAX)
             ?: 1f,
+        historyLimit = normalizeHistoryLimit(
+            settingsPrefs.getInt(
+                CalcSettings.KEY_HISTORY_LIMIT,
+                CalcSettings.HISTORY_LIMIT_UNLIMITED,
+            ),
+        ),
     )
 
     override fun save(settings: CalcSettings) {
@@ -108,6 +114,7 @@ class SharedPreferencesStores(context: Context) : Stores {
                     CalcSettings.EXPRESSION_SCALE_MAX,
                 ),
             )
+            .putInt(CalcSettings.KEY_HISTORY_LIMIT, normalizeHistoryLimit(settings.historyLimit))
             .apply()
     }
 

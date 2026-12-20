@@ -48,11 +48,13 @@ import com.xiaoxlh.xiaocalc.calc.themeSpec
 import com.xiaoxlh.xiaocalc.design.Motion
 import com.xiaoxlh.xiaocalc.design.XiaoCalcTheme
 import com.xiaoxlh.xiaocalc.ui.AppPage
+import com.xiaoxlh.xiaocalc.ui.AboutScreen
 import com.xiaoxlh.xiaocalc.ui.CalculatorScreen
 import com.xiaoxlh.xiaocalc.data.FrankfurterRateSource
 import com.xiaoxlh.xiaocalc.ui.CurrencyScreen
 import com.xiaoxlh.xiaocalc.ui.DiagnosticsScreen
 import com.xiaoxlh.xiaocalc.ui.EquationScreen
+import com.xiaoxlh.xiaocalc.ui.FeedbackScreen
 import com.xiaoxlh.xiaocalc.ui.GraphScreen
 import com.xiaoxlh.xiaocalc.ui.HistoryScreen
 import com.xiaoxlh.xiaocalc.ui.SettingsScreen
@@ -235,6 +237,18 @@ private fun XiaoCalcApp(stores: Stores, welcomeCompleted: Boolean) {
                         onNavigate = { page = it },
                         showBackButton = controller.settings.showBackButton,
                     )
+                    AppPage.ABOUT -> AboutScreen(
+                        time = time,
+                        hapticsEnabled = controller.settings.haptics,
+                        onNavigate = { page = it },
+                        showBackButton = controller.settings.showBackButton,
+                    )
+                    AppPage.FEEDBACK -> FeedbackScreen(
+                        time = time,
+                        hapticsEnabled = controller.settings.haptics,
+                        onNavigate = { page = it },
+                        showBackButton = controller.settings.showBackButton,
+                    )
                     AppPage.UNITS -> UnitsScreen(
                         converter = converter,
                         settings = controller.settings,
@@ -278,7 +292,7 @@ private fun XiaoCalcApp(stores: Stores, welcomeCompleted: Boolean) {
 }
 
 private fun backTarget(page: AppPage): AppPage = when (page) {
-    AppPage.THEME, AppPage.DIAGNOSTICS -> AppPage.SETTINGS
+    AppPage.THEME, AppPage.DIAGNOSTICS, AppPage.ABOUT, AppPage.FEEDBACK -> AppPage.SETTINGS
     else -> AppPage.CALCULATOR
 }
 

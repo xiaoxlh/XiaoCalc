@@ -37,10 +37,14 @@ import com.xiaoxlh.xiaocalc.adaptive.scaled
 import com.xiaoxlh.xiaocalc.adaptive.scaledSp
 import com.xiaoxlh.xiaocalc.calc.CalcSettings
 import com.xiaoxlh.xiaocalc.calc.CalculatorState
+import com.xiaoxlh.xiaocalc.calc.historyLimitFromSlider
+import com.xiaoxlh.xiaocalc.calc.historyLimitLabel
+import com.xiaoxlh.xiaocalc.calc.historySliderValue
 import com.xiaoxlh.xiaocalc.calc.themeSpec
 import com.xiaoxlh.xiaocalc.ui.components.ChoiceRow
 import com.xiaoxlh.xiaocalc.ui.components.ClockText
 import com.xiaoxlh.xiaocalc.ui.components.curvedItem
+import com.xiaoxlh.xiaocalc.ui.components.NavCard
 import com.xiaoxlh.xiaocalc.ui.components.PageTitle
 import com.xiaoxlh.xiaocalc.ui.components.RotaryScrollHandler
 import com.xiaoxlh.xiaocalc.ui.components.SectionLabel
@@ -167,6 +171,25 @@ fun SettingsScreen(
                     description = "表达式放大时，结果的最大字号相应变小",
                     modifier = Modifier.curvedItem(),
                 )
+                Spacer(Modifier.height(scaled(14f)))
+                SectionLabel("历史记录", Modifier.fillMaxWidth())
+                Spacer(Modifier.height(scaled(6f)))
+                SliderRow(
+                    title = "保留条数",
+                    valueLabel = historyLimitLabel(settings.historyLimit),
+                    value = historySliderValue(settings.historyLimit),
+                    steps = CalcSettings.HISTORY_SLIDER_MAX - 1,
+                    valueRange = 0f..CalcSettings.HISTORY_SLIDER_MAX.toFloat(),
+                    onValueChange = { raw ->
+                        val next = historyLimitFromSlider(raw)
+                        if (next != settings.historyLimit) {
+                            haptics(false)
+                            controller.updateSettings { it.copy(historyLimit = next) }
+                        }
+                    },
+                    description = "历史最多保留的条数；拉到最右端为无限",
+                    modifier = Modifier.curvedItem(),
+                )
                 Spacer(Modifier.height(scaled(6f)))
                 SettingRow(
                     title = "按键触感",
@@ -219,74 +242,42 @@ fun SettingsScreen(
                     modifier = Modifier.curvedItem(),
                 )
                 Spacer(Modifier.height(scaled(16f)))
-                SectionLabel("关于", Modifier.fillMaxWidth())
-                Spacer(Modifier.height(scaled(8f)))
-                AboutLine("XiaoCalc 小计算  ${BuildConfig.VERSION_NAME}")
-                Spacer(Modifier.height(scaled(4f)))
-                AboutLine("默认离线 · 不收集数据")
-                Spacer(Modifier.height(scaled(4f)))
-                AboutLine("仅货币汇率需联网，且默认关闭")
-                Spacer(Modifier.height(scaled(4f)))
-                AboutLine("© Xiaoxiao 2026")
-                Spacer(Modifier.height(scaled(16f)))
-                SectionLabel("反馈与交流", Modifier.fillMaxWidth())
-                Spacer(Modifier.height(scaled(8f)))
-                AboutLine("QQ 群：在 QQ 中搜索 1135630350 加入「体验报告」群聊")
-                Spacer(Modifier.height(scaled(4f)))
-                AboutLine("GitHub / 0o0 社区：@xiaoxlh")
-                Spacer(Modifier.height(scaled(4f)))
-                AboutLine("反馈：可登录 0o0.site 或 GitHub 提供反馈")
-                Spacer(Modifier.height(scaled(14f)))
-                DiagnosticsEntry(
+                SectionLabel("关于与帮助", Modifier.fillMaxWidth())
+                Spacer(Modifier.height(scaled(6f)))
+                NavCard(
+                    title = "关于",
+                    description = "版本信息 · 隐私说明 · 开源许可",
+                    onClick = {
+                        haptics(false)
+                        onNavigate(AppPage.ABOUT)
+                    },
+                    modifier = Modifier.curvedItem(),
+                )
+                Spacer(Modifier.height(scaled(5f)))
+                NavCard(
+                    title = "反馈与交流",
+                    description = "QQ 群 · GitHub · 0o0 社区",
+                    onClick = {
+                        haptics(false)
+                        onNavigate(AppPage.FEEDBACK)
+                    },
+                    modifier = Modifier.curvedItem(),
+                )
+                Spacer(Modifier.height(scaled(5f)))
+                NavCard(
+                    title = "诊断信息",
+                    description = "屏幕 · 系统 · 版本等设备信息",
                     onClick = {
                         haptics(false)
                         onNavigate(AppPage.DIAGNOSTICS)
                     },
+                    modifier = Modifier.curvedItem(),
                 )
                 Spacer(Modifier.height(scaled(16f)))
             }
         }
         WatchScrollIndicator(scroll = scroll, viewportPx = viewport.height.toFloat())
     }
-}
-
-@Composable
-private fun AboutLine(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier
-            .fillMaxWidth()
-            .curvedItem()
-            .padding(horizontal = scaled(4f)),
-        color = MaterialTheme.colorScheme.onSurface,
-        fontSize = scaledSp(15f),
-        fontWeight = FontWeight.Normal,
-        textAlign = TextAlign.Start,
-    )
-}
-
-@Composable
-private fun DiagnosticsEntry(onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    Text(
-        text = "诊断信息",
-        modifier = Modifier
-            .fillMaxWidth()
-            .curvedItem()
-            .clip(RoundedCornerShape(percent = 32))
-            .clickable(
-                interactionSource = interaction,
-                indication = ripple(),
-                role = Role.Button,
-                onClickLabel = "诊断信息",
-                onClick = onClick,
-            )
-            .padding(vertical = scaled(8f), horizontal = scaled(4f)),
-        color = MaterialTheme.colorScheme.primary,
-        fontSize = scaledSp(15f),
-        fontWeight = FontWeight.Medium,
-        textAlign = TextAlign.Start,
-    )
 }
 
 /** 表达式字号滑块：0.85–1.60×，步进 0.05×（计算 Compose Slider 两端的中间档数）。 */
@@ -303,4 +294,3 @@ private fun snapExpressionScale(raw: Float): Float {
     )
     return index * step
 }
-
